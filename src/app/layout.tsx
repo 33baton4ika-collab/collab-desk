@@ -19,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Демо-пісочниця: усі блогери й історія <strong className="font-medium text-ink">синтетичні</strong>, листи реальним людям не
           надсилаються. Ваші зміни бачите тільки ви.{" "}
           {/* plain <a>: must not be prefetched, it creates a new sandbox */}
-          <a href="/sandbox/new?next=/" className="underline">
+          <a href="/sandbox/new?next=/" rel="nofollow" className="underline">
             Скинути демо
           </a>
         </div>

@@ -18,7 +18,9 @@ describe("listBloggers", () => {
   let ws: string;
   beforeAll(async () => {
     db = await createTestDb();
-    ws = await createDemoSandbox(db, new Date("2026-12-12T10:00:00Z"));
+    const r = await createDemoSandbox(db, { now: new Date("2026-12-12T10:00:00Z") });
+    if (!r.ok) throw new Error("sandbox not created");
+    ws = r.id;
   });
 
   it("paginates 180 demo bloggers by 50", async () => {

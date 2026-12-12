@@ -7,8 +7,10 @@ import { createTestDb } from "../helpers/db";
 describe("demo sandboxes", () => {
   it("gives every visitor an independent copy of the same dataset", async () => {
     const db = await createTestDb();
-    const a = await createDemoSandbox(db);
-    const b = await createDemoSandbox(db); // would hit duplicate primary/provider keys without rekeying
+    const ra = await createDemoSandbox(db);
+    const rb = await createDemoSandbox(db); // would hit duplicate primary/provider keys without rekeying
+    if (!ra.ok || !rb.ok) throw new Error("sandbox not created");
+    const [a, b] = [ra.id, rb.id];
 
     const count = async (ws: string) => db.$count(bloggers, eq(bloggers.workspaceId, ws));
     expect(await count(a)).toBe(180);

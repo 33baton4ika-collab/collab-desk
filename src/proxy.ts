@@ -1,13 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isPrefetch, mayCreateSandbox } from "@/lib/sandbox-guard";
 import { WORKSPACE_COOKIE } from "@/lib/workspace-cookie";
 
 /**
- * Cheap check only (no DB): a visitor without a sandbox cookie gets one created first.
- * Passes the path along so server components can send the visitor back after re-creation.
+ * Cheap check only (no DB). A visitor without a sandbox cookie gets one created first;
+ * bots, link previews, HEAD requests and prefetches see the static /about page instead.
  */
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname + req.nextUrl.search;
   if (!req.cookies.get(WORKSPACE_COOKIE)) {
+    const allowed = mayCreateSandbox({
+      method: req.method,
+      userAgent: req.headers.get("user-agent"),
+      accept: req.headers.get("accept"),
+      prefetch: isPrefetch(req.headers),
+    });
+    if (!allowed) return NextResponse.rewrite(new URL("/about", req.url));
     return NextResponse.redirect(new URL(`/sandbox/new?next=${encodeURIComponent(path)}`, req.url));
   }
   const headers = new Headers(req.headers);
@@ -16,5 +24,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|sandbox|_next|samples|favicon.ico|.*\\.(?:svg|png|jpg|csv|ico|txt|xml)$).*)"],
+  matcher: ["/((?!api|sandbox|about|_next|samples|favicon.ico|robots.txt|.*\\.(?:svg|png|jpg|csv|ico|txt|xml)$).*)"],
 };

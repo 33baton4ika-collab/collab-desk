@@ -98,14 +98,23 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
 
 // ---------- tables ----------
 
-export const workspaces = pgTable("workspaces", {
-  id: id(),
-  kind: workspaceKind("kind").notNull(),
-  name: text("name").notNull(),
-  settings: jsonb("settings").$type<WorkspaceSettings>().notNull().default(DEFAULT_WORKSPACE_SETTINGS),
-  createdAt: createdAt(),
-  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const workspaces = pgTable(
+  "workspaces",
+  {
+    id: id(),
+    kind: workspaceKind("kind").notNull(),
+    name: text("name").notNull(),
+    settings: jsonb("settings").$type<WorkspaceSettings>().notNull().default(DEFAULT_WORKSPACE_SETTINGS),
+    createdAt: createdAt(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Salted SHA-256 of the creator's IP, for the per-IP sandbox limit. Never the raw IP. */
+    createdIpHash: text("created_ip_hash"),
+  },
+  (t) => [
+    index("workspaces_kind_seen_idx").on(t.kind, t.lastSeenAt),
+    index("workspaces_ip_created_idx").on(t.createdIpHash, t.createdAt),
+  ],
+);
 
 export const bloggers = pgTable(
   "bloggers",
