@@ -8,6 +8,7 @@ import { PLATFORM_LABEL, fmtCompact, fmtDate } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 import { getBlogger } from "@/lib/queries/bloggers";
 import { GenerateButton } from "./generate-button";
+import { StatsControls } from "./stats-controls";
 import { StatusActions } from "./status-actions";
 
 // generating a draft makes two AI calls
@@ -102,8 +103,9 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
               <p className="mt-2 text-xs text-ink-2">Джерело: {SOURCE[latestOk.source]}, {fmtDate(latestOk.fetchedAt)}</p>
             </>
           ) : (
-            !lastFailed && <p className="text-sm text-ink-2">Статистики ще немає. Збір з’явиться на етапі 6.</p>
+            !lastFailed && <p className="text-sm text-ink-2">Статистики ще немає.</p>
           )}
+          <StatsControls bloggerId={b.id} platform={b.platform} isSynthetic={b.isSynthetic} />
         </Card>
       </div>
 
