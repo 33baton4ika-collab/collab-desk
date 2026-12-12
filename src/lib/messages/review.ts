@@ -16,7 +16,10 @@ export async function approveMessage(db: DB, workspaceId: string, id: string, no
   const m = await own(db, workspaceId, id);
   if (!m) return { ok: false, error: "Лист не знайдено" };
   if (m.status === "approved") return { ok: true };
-  if (!REVIEWABLE.includes(m.status as (typeof REVIEWABLE)[number])) return { ok: false, error: "Цей лист уже не можна схвалити" };
+  // "failed" can be approved again to retry sending
+  if (!REVIEWABLE.includes(m.status as (typeof REVIEWABLE)[number]) && m.status !== "failed") {
+    return { ok: false, error: "Цей лист уже не можна схвалити" };
+  }
   await db.update(messages).set({ status: "approved", approvedAt: now }).where(eq(messages.id, id));
   return { ok: true };
 }

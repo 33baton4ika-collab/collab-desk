@@ -1,13 +1,16 @@
 "use server";
 
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { bloggers } from "@/db/schema";
+import { bloggers, followupTasks } from "@/db/schema";
 import { providerFromEnv } from "@/lib/ai";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { generateDraft } from "@/lib/messages/generate";
 import { approveAllPassed, approveMessage, editMessage, rejectMessage } from "@/lib/messages/review";
+import { sendApproved, sendTestEmail } from "@/lib/email/send";
+import { resendFromEnv } from "@/lib/email/sender";
+import { isoDay } from "@/lib/time";
 
 export type ActionState = { error: string | null; info: string | null };
 const done = (info: string | null = null): ActionState => ({ error: null, info });
@@ -103,5 +106,56 @@ export async function editAction(_prev: ActionState, form: FormData): Promise<Ac
     if (!r.ok) return fail(r.error);
     refresh();
     return done(r.status === "draft" ? "Збережено: усі перевірки пройдено." : "Збережено, але перевірки ще знаходять проблеми.");
+  });
+}
+
+export async function sendApprovedAction(_prev: ActionState): Promise<ActionState> {
+  return guard(async () => {
+    const { db, ws } = await requireWorkspace();
+    const r = await sendApproved(db, ws, { resend: resendFromEnv() });
+    refresh();
+    const parts: string[] = [];
+    if (r.sent) parts.push(`Надіслано: ${r.sent}.`);
+    if (r.simulated) parts.push(`Демо: ${r.simulated} лист(ів) «відправлено» без реальної пошти. Вигаданим блогерам нічого не надсилається.`);
+    if (r.failed.length) parts.push(`Не вдалося: ${r.failed.map((f) => `${f.name} (${f.error})`).join("; ")}.`);
+    if (r.skipped) parts.push(r.skipped);
+    if (!parts.length) return fail("Немає схвалених листів.");
+    return r.failed.length && !r.sent && !r.simulated ? fail(parts.join(" ")) : done(parts.join(" "));
+  });
+}
+
+export async function testEmailAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { db, ws } = await requireWorkspace();
+    const r = await sendTestEmail(db, ws, String(form.get("email") ?? ""), { resend: resendFromEnv() });
+    return r.ok ? done("Лист надіслано. Перевірте пошту, зокрема папку «Спам».") : fail(r.error);
+  });
+}
+
+/** Drafts for follow-ups that are due today (up to 5): they go through the same checks and approval. */
+export async function generateFollowupsAction(_prev: ActionState): Promise<ActionState> {
+  return guard(async () => {
+    const { db, ws } = await requireWorkspace();
+    const due = await db
+      .select({ id: followupTasks.id, bloggerId: followupTasks.bloggerId, step: followupTasks.step })
+      .from(followupTasks)
+      .where(and(eq(followupTasks.workspaceId, ws.id), eq(followupTasks.state, "pending"), lte(followupTasks.dueDate, isoDay(new Date(), ws.settings.timezone))))
+      .limit(5);
+    if (!due.length) return fail("На сьогодні нагадувань немає.");
+    const provider = providerFromEnv();
+    const notes = new Set<string>();
+    let made = 0;
+    for (const t of due) {
+      const r = await generateDraft(db, ws, t.bloggerId, provider, { kind: t.step === 1 ? "followup_1" : "followup_2" });
+      if (!r.ok) {
+        notes.add(r.error);
+        continue;
+      }
+      if (r.note) notes.add(r.note);
+      await db.update(followupTasks).set({ state: "drafted" }).where(eq(followupTasks.id, t.id));
+      made++;
+    }
+    refresh();
+    return done([`Підготовлено нагадувань: ${made}. Вони в черзі схвалення.`, ...notes].join(" "));
   });
 }

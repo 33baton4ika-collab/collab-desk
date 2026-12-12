@@ -20,6 +20,7 @@ export type QueueItem = {
   bloggerId: string;
   bloggerName: string;
   handle: string;
+  sendError?: string | null;
 };
 
 function modelLabel(m: string | null) {
@@ -54,6 +55,12 @@ export function MessageCard({ m }: { m: QueueItem }) {
         </ul>
       )}
 
+      {m.status === "failed" && (
+        <p role="status" className="rounded-md border border-line bg-page p-3 text-sm">
+          <span aria-hidden className="mr-1.5 text-critical">●</span>Не надіслано: {m.sendError ?? "невідома помилка"}
+        </p>
+      )}
+
       {editing ? (
         <form action={edit} className="space-y-2" onSubmit={() => setEditing(false)}>
           <input type="hidden" name="messageId" value={m.id} />
@@ -76,7 +83,7 @@ export function MessageCard({ m }: { m: QueueItem }) {
           <form action={approve}>
             <input type="hidden" name="messageId" value={m.id} />
             <button disabled={busy} className="rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-50">
-              {m.status === "needs_review" ? "Схвалити попри зауваження" : "Схвалити"}
+              {m.status === "needs_review" ? "Схвалити попри зауваження" : m.status === "failed" ? "Спробувати ще раз" : "Схвалити"}
             </button>
           </form>
           <button disabled={busy} onClick={() => setEditing(true)} className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50">Редагувати</button>

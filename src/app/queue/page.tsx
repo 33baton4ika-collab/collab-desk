@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { providerFromEnv } from "@/lib/ai";
+import { resendFromEnv } from "@/lib/email/sender";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { getQueue } from "@/lib/queries/queue";
 import { BulkActions } from "./bulk-actions";
 import { MessageCard } from "./message-card";
+import { SendPanel } from "./send-panel";
 
 export const metadata = { title: "Черга схвалення · Collab Desk" };
 // generating 5 drafts makes up to 10 AI calls
@@ -46,11 +48,16 @@ async function Queue() {
         {q.drafts.length === 0 ? <p className="text-sm text-ink-2">Порожньо.</p> : q.drafts.map((m) => <MessageCard key={m.id} m={m} />)}
       </section>
 
-      {q.approved.length > 0 && (
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium">Схвалені, чекають відправки ({q.approved.length})</h2>
+        <SendPanel approved={q.approved.length} isDemo={ws.kind !== "team"} emailConfigured={!!resendFromEnv()} />
+        {q.approved.map((m) => <MessageCard key={m.id} m={m} />)}
+      </section>
+
+      {q.failed.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-medium">Схвалені, чекають відправки ({q.approved.length})</h2>
-          <p className="text-sm text-ink-2">Відправка з’явиться на етапі 4.</p>
-          {q.approved.map((m) => <MessageCard key={m.id} m={m} />)}
+          <h2 className="text-lg font-medium"><span aria-hidden className="mr-1 text-critical">●</span>Не надіслано ({q.failed.length})</h2>
+          {q.failed.map((m) => <MessageCard key={m.id} m={m} />)}
         </section>
       )}
     </div>

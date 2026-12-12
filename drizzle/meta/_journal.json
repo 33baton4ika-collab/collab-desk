@@ -22,6 +22,13 @@
       "when": 1797102845928,
       "tag": "0002_sandbox_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797115883095,
+      "tag": "0003_message_send_fields",
+      "breakpoints": true
     }
   ]
 }

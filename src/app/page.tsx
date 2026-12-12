@@ -6,8 +6,11 @@ import { requireWorkspace } from "@/lib/current-workspace";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 import { PLATFORM_LABEL, fmtDate, fmtInt, fmtPct } from "@/lib/format";
 import { getDashboard } from "@/lib/queries/dashboard";
+import { FollowupButton } from "./followup-button";
 
 export const metadata = { title: "Дашборд · Collab Desk" };
+// preparing follow-ups makes AI calls
+export const maxDuration = 60;
 
 export default function DashboardPage() {
   return (
@@ -87,7 +90,7 @@ async function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Кому пора нагадати" action={<span className="text-xs text-ink-2">{d.followups.length} сьогодні</span>}>
+        <Card title="Кому пора нагадати" action={d.followups.length > 0 ? <FollowupButton count={d.followups.length} /> : <span className="text-xs text-ink-2">0 сьогодні</span>}>
           {d.followups.length === 0 ? (
             <p className="text-sm text-ink-2">На сьогодні нагадувань немає.</p>
           ) : (

@@ -227,6 +227,10 @@ export const messages = pgTable(
     sendWeekday: smallint("send_weekday"),
     sendHour: smallint("send_hour"),
     providerId: text("provider_id"),
+    /** Readable reason when sending failed (status "failed"). */
+    sendError: text("send_error"),
+    /** true: sent to a real inbox through the email provider; false: simulated (demo / synthetic blogger). */
+    delivered: boolean("delivered_for_real"),
     openedAt: timestamp("opened_at", { withTimezone: true }),
     clickedAt: timestamp("clicked_at", { withTimezone: true }),
     createdAt: createdAt(),
