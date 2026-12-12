@@ -1,0 +1,1 @@
+ALTER TABLE "workspaces" ALTER COLUMN "settings" SET DEFAULT '{"followupAfterDays":5,"maxFollowups":2,"stoplist":[],"minLength":250,"maxLength":1500,"timezone":"Europe/Kyiv"}'::jsonb;

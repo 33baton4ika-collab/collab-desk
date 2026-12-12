@@ -83,6 +83,8 @@ export type WorkspaceSettings = {
   stoplist: string[];
   minLength: number;
   maxLength: number;
+  /** IANA timezone used for send weekday/hour analytics and the daily follow-up queue */
+  timezone: string;
 };
 
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
@@ -91,6 +93,7 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   stoplist: [],
   minLength: 250,
   maxLength: 1500,
+  timezone: "Europe/Kyiv",
 };
 
 // ---------- tables ----------
@@ -165,7 +168,7 @@ export const statusHistory = pgTable(
   (t) => [index("status_history_blogger_idx").on(t.bloggerId, t.at)],
 );
 
-export type ImportRowError = { row: number; field?: string; message: string };
+export type ImportRowError = { row: number; field?: string; message: string; kind?: "error" | "duplicate" };
 
 export const importBatches = pgTable("import_batches", {
   id: id(),

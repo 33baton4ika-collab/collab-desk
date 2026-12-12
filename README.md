@@ -12,7 +12,12 @@ Requires Node.js 22+.
 npm install
 cp .env.example .env
 npm run db:migrate
+npm run db:seed      # synthetic demo workspace: 180 bloggers, 3 months of history
 npm run dev
 ```
+
+Locally the database is [PGlite](https://pglite.dev) (Postgres compiled to WASM) in `./.pglite`, so no account is needed. PGlite allows one process at a time: stop `npm run dev` before running `db:migrate` / `db:seed`.
+
+Open http://localhost:3000/import and click **Імпортувати приклад** to see validation and deduplication on a sample sheet with deliberate errors.
 
 Tests: `npm test` · Types: `npm run typecheck` · Lint: `npm run lint`

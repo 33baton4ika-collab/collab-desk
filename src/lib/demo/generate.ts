@@ -1,0 +1,368 @@
+import type {
+  BloggerStatus,
+  Platform,
+  ReviewReason,
+  bloggerStats,
+  bloggers,
+  emailEvents,
+  followupTasks,
+  messageChecks,
+  messages,
+  statusHistory,
+  templates,
+} from "@/db/schema";
+import { DEFAULT_WORKSPACE_SETTINGS, type WorkspaceSettings } from "@/db/schema";
+import { DAY_MS, addDays, fromZoned, isoDay, zonedParts } from "@/lib/time";
+import {
+  DEMO_BRAND,
+  FIRST_NAMES,
+  LAST_NAMES,
+  NICHES,
+  SIZE_BUCKETS,
+  TEMPLATES,
+  fill,
+  personalLine,
+  type Niche,
+  type SizeBucket,
+} from "./content";
+import { Rng } from "./rng";
+
+/**
+ * Synthetic demo data with HIDDEN PATTERNS, so the analytics in stage 5 has something real to find.
+ * The "true" reply model (logit scale) is below; analytics never reads these constants,
+ * it must rediscover them from the generated outcomes.
+ */
+export const HIDDEN_MODEL = {
+  base: -2.4,
+  size: { nano: 0.3, micro: 0.75, mid: 0, macro: -0.6, mega: -1.2 } satisfies Record<SizeBucket, number>,
+  niche: {
+    beauty: 0.3, food: 0.2, tech: -0.25, parenting: 0.4, travel: 0.1,
+    fitness: 0.1, finance: -0.45, gaming: 0, books: 0.3, education: 0.15,
+  } as Record<string, number>,
+  platform: { telegram: 0.2, youtube: -0.1, instagram: 0, tiktok: -0.2 } satisfies Record<Platform, number>,
+  variantB: 0.4,
+  /** Tue/Wed 8:00–11:59 is the sweet spot, weekends are bad */
+  tueWedMorning: 0.55,
+  weekend: -0.55,
+  followupFactor: [1, 0.55, 0.4],
+} as const;
+
+export const DEMO_SETTINGS: WorkspaceSettings = {
+  ...DEFAULT_WORKSPACE_SETTINGS,
+  stoplist: ["гарантуємо", "100% охоплення", "безкоштовно", "терміново"],
+};
+
+type Ins<T extends { $inferInsert: unknown }> = T["$inferInsert"];
+export type DemoData = {
+  templates: Ins<typeof templates>[];
+  bloggers: Ins<typeof bloggers>[];
+  stats: Ins<typeof bloggerStats>[];
+  history: Ins<typeof statusHistory>[];
+  messages: Ins<typeof messages>[];
+  checks: Ins<typeof messageChecks>[];
+  events: Ins<typeof emailEvents>[];
+  followups: Ins<typeof followupTasks>[];
+};
+
+const CONTACTED = 150;
+const TOTAL = 180;
+const FOLLOWUP_DAYS = DEMO_SETTINGS.followupAfterDays;
+const TZ = DEMO_SETTINGS.timezone;
+
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+
+const HOURS: [number, number][] = [
+  [8, 6], [9, 12], [10, 12], [11, 9], [12, 5], [13, 7], [14, 8], [15, 8], [16, 7], [17, 6],
+  [18, 4], [19, 5], [20, 5], [21, 3],
+];
+
+function profileUrl(platform: Platform, handle: string) {
+  return {
+    telegram: `https://t.me/${handle}`,
+    youtube: `https://youtube.com/@${handle}`,
+    instagram: `https://instagram.com/${handle}`,
+    tiktok: `https://tiktok.com/@${handle}`,
+  }[platform];
+}
+
+const VIEW_RATIO: Record<Platform, [number, number]> = {
+  telegram: [0.15, 0.45], youtube: [0.05, 0.3], instagram: [0.03, 0.12], tiktok: [0.1, 0.6],
+};
+
+export function replyLogit(f: {
+  bucket: SizeBucket; niche: string; platform: Platform; variant: "A" | "B"; weekday: number; hour: number;
+}): number {
+  const m = HIDDEN_MODEL;
+  let x = m.base + m.size[f.bucket] + (m.niche[f.niche] ?? 0) + m.platform[f.platform];
+  if (f.variant === "B") x += m.variantB;
+  if ((f.weekday === 1 || f.weekday === 2) && f.hour >= 8 && f.hour < 12) x += m.tueWedMorning;
+  if (f.weekday >= 5) x += m.weekend;
+  return x;
+}
+
+/**
+ * Seed choice is deliberate and documented: with only 150 contacts sampling noise is large
+ * (with seed 2 template A beats B by chance). Seed 3 is a sample where the planted effects are
+ * visible; the effects themselves are fixed in HIDDEN_MODEL and identical for every seed.
+ */
+export const DEMO_SEED = 3;
+
+export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: number; now: Date; workspaceId: string }): DemoData {
+  const rng = new Rng(seed);
+  const out: DemoData = { templates: [], bloggers: [], stats: [], history: [], messages: [], checks: [], events: [], followups: [] };
+
+  const tpl = TEMPLATES.map((t) => ({ ...t, id: rng.uuid() }));
+  out.templates = tpl.map((t) => ({
+    id: t.id, workspaceId, name: t.name, kind: t.kind, variant: t.variant, subject: t.subject, body: t.body,
+    createdAt: addDays(now, -110),
+  }));
+  const findTpl = (kind: string, variant: "A" | "B") => tpl.find((t) => t.kind === kind && t.variant === variant)!;
+
+  const sendTimeOn = (day: Date) => {
+    const p = zonedParts(day, TZ);
+    return fromZoned(p.year, p.month, p.day, rng.weighted(HOURS), rng.int(0, 59), TZ);
+  };
+  // The team has a habit of sending first messages on Tue/Wed mornings, which also gives the
+  // analytics enough samples in that slot to tell signal from noise.
+  const firstSendTime = (day: Date) => {
+    if (!rng.chance(0.3)) return sendTimeOn(day);
+    const p = zonedParts(day, TZ);
+    const back = (p.weekday - rng.pick([1, 2]) + 7) % 7;
+    const d = zonedParts(addDays(day, -back), TZ);
+    return fromZoned(d.year, d.month, d.day, rng.int(8, 11), rng.int(0, 59), TZ);
+  };
+
+  // pick which uncontacted bloggers get drafts, deterministic
+  const failureKinds = ["ai_invented_fact", "wrong_niche", "placeholder", "name_mismatch", "stoplist", "too_long", "ai_invented_number", "ai_wrong_platform"] as const;
+
+  for (let i = 0; i < TOTAL; i++) {
+    const [firstName, slug] = rng.pick(FIRST_NAMES);
+    const name = `${firstName} ${rng.pick(LAST_NAMES)}`;
+    const platform = rng.weighted<Platform>([["telegram", 35], ["youtube", 25], ["instagram", 25], ["tiktok", 15]]);
+    const niche = rng.pick(NICHES);
+    const bucket = rng.weighted<SizeBucket>([["nano", 20], ["micro", 35], ["mid", 25], ["macro", 14], ["mega", 6]]);
+    const b = SIZE_BUCKETS.find((x) => x.key === bucket)!;
+    const subscribers = rng.logUniform(b.min, b.max - 1);
+    const handle = `demo_${slug}_${niche.key}_${i + 1}`;
+    const bloggerId = rng.uuid();
+    const contacted = i < CONTACTED;
+    const createdAt = contacted ? addDays(now, -rng.int(100, 108)) : addDays(now, -rng.int(1, 20));
+
+    out.bloggers.push({
+      id: bloggerId, workspaceId, name, handle, handleNorm: handle, platform,
+      profileUrl: profileUrl(platform, handle), profileUrlNorm: profileUrl(platform, handle).replace("https://", ""),
+      niche: niche.key, email: `${handle}@example.com`, contactOther: null,
+      notes: "Синтетичний демо-профіль", isSynthetic: true, createdAt, updatedAt: createdAt,
+    });
+
+    // --- stats ---
+    const [lo, hi] = VIEW_RATIO[platform];
+    const recent = [...niche.recent].sort(() => rng.next() - 0.5).slice(0, 2);
+    const source = platform === "youtube" ? "youtube_api" : platform === "telegram" ? "telegram_scrape" : "manual";
+    out.stats.push({
+      id: rng.uuid(), bloggerId, source, status: "ok", subscribers,
+      avgViews: Math.round(subscribers * (lo + rng.next() * (hi - lo))),
+      postsPerWeek: Math.round((0.5 + rng.next() * 8) * 10) / 10,
+      recentTitles: source === "manual" ? null : recent,
+      fetchedAt: addDays(now, -rng.int(2, 8)),
+    });
+    const history: { to: BloggerStatus; at: Date; actor: "user" | "system" | "webhook" }[] = [{ to: "new", at: createdAt, actor: "user" }];
+    const push = (to: BloggerStatus, at: Date, actor: "user" | "system" | "webhook") => history.push({ to, at, actor });
+
+    if (contacted) {
+      const variant = rng.chance(0.5) ? "A" : "B";
+      let t = firstSendTime(addDays(now, -rng.int(4, 88)));
+      push("message_ready", new Date(t.getTime() - rng.int(1, 20) * 3_600_000), "system");
+
+      let replied: Date | null = null;
+      let opened = false;
+      for (let step = 0; step < 3; step++) {
+        const kind = (["initial", "followup_1", "followup_2"] as const)[step];
+        const zp = zonedParts(t, TZ);
+        const template = findTpl(kind, variant);
+        const recentTitle = recent[step % recent.length];
+        const personal = step === 2 ? "" : personalLine(niche.label, recentTitle, step > 0);
+        const vars = { name: firstName, niche: niche.label, brand: DEMO_BRAND, personal };
+        const msgId = rng.uuid();
+        const providerId = `demo_${rng.uuid()}`;
+        out.messages.push({
+          id: msgId, workspaceId, bloggerId, templateId: template.id, variant, kind,
+          subject: fill(template.subject, vars), body: fill(template.body, vars).replace(/ {2,}/g, " ").trim(),
+          aiPart: personal || null, model: "demo-synthetic", status: "sent",
+          approvedAt: new Date(t.getTime() - 30 * 60_000), sentAt: t, sendWeekday: zp.weekday, sendHour: zp.hour,
+          providerId, createdAt: new Date(t.getTime() - 3_600_000),
+        });
+        if (step === 0) push("sent", t, "system");
+        out.events.push({ messageId: msgId, providerEventId: `${providerId}_sent`, type: "sent", at: t });
+        out.events.push({ messageId: msgId, providerEventId: `${providerId}_delivered`, type: "delivered", at: new Date(t.getTime() + 20_000) });
+
+        const p = sigmoid(replyLogit({ bucket, niche: niche.key, platform, variant, weekday: zp.weekday, hour: zp.hour })) * HIDDEN_MODEL.followupFactor[step];
+        const willReply = rng.chance(p);
+        // opens are noisy (Apple MPP etc.) and only loosely related to replies
+        if (willReply || rng.chance(0.45)) {
+          const openAt = new Date(t.getTime() + rng.int(5, 1800) * 60_000);
+          if (openAt < now) {
+            const m = out.messages[out.messages.length - 1];
+            m.openedAt = openAt;
+            out.events.push({ messageId: msgId, providerEventId: `${providerId}_opened`, type: "opened", at: openAt });
+            if (rng.chance(0.2)) {
+              m.clickedAt = new Date(openAt.getTime() + 60_000);
+              out.events.push({ messageId: msgId, providerEventId: `${providerId}_clicked`, type: "clicked", at: m.clickedAt });
+            }
+            if (!opened) push("opened", openAt, "webhook");
+            opened = true;
+          }
+        }
+        if (willReply) {
+          const at = new Date(t.getTime() + rng.int(3, 120) * 3_600_000);
+          if (at < now) {
+            replied = at;
+            break;
+          }
+        }
+        if (step === 2) {
+          const giveUp = addDays(t, FOLLOWUP_DAYS);
+          if (giveUp < now) push("no_response", giveUp, "system");
+          break;
+        }
+        const due = addDays(t, FOLLOWUP_DAYS);
+        if (due > now) break; // still waiting
+        if (now.getTime() - due.getTime() < 2 * DAY_MS) {
+          // due now: lands in today's follow-up queue, not sent yet
+          out.followups.push({ workspaceId, bloggerId, step: step + 1, dueDate: isoDay(now, TZ), state: "pending", createdAt: due });
+          break;
+        }
+        t = sendTimeOn(due);
+      }
+
+      if (replied) {
+        // reply is ordered after the last open; push() keeps chronological order by sorting below
+        push("replied", replied, "user");
+        const decideAt = new Date(replied.getTime() + rng.int(1, 4) * DAY_MS);
+        if (decideAt < now) {
+          const outcome = rng.weighted<"agreed" | "declined" | "pending">([["agreed", 45], ["declined", 35], ["pending", 20]]);
+          if (outcome !== "pending") push(outcome, decideAt, "user");
+          if (outcome === "agreed") {
+            const pubAt = addDays(decideAt, rng.int(10, 25));
+            if (pubAt < now && rng.chance(0.65)) push("published", pubAt, "user");
+          }
+        }
+      }
+    } else {
+      const k = i - CONTACTED;
+      if (k >= 12) {
+        // drafts: 10 passed auto-checks and wait for approval, 8 were caught by checks
+        const variant = rng.chance(0.5) ? "A" : "B";
+        const template = findTpl("initial", variant);
+        const draftAt = addDays(now, -rng.int(0, 1));
+        const failure = k >= 22 ? failureKinds[k - 22] : null;
+        const msg = draftMessage({ firstName, niche, recent: recent[0], subscribers, platform, failure, template });
+        const msgId = rng.uuid();
+        out.messages.push({
+          id: msgId, workspaceId, bloggerId, templateId: template.id, variant, kind: "initial",
+          subject: msg.subject, body: msg.body, aiPart: msg.aiPart, model: "demo-synthetic",
+          status: failure ? "needs_review" : "draft", reviewReasons: msg.reasons, createdAt: draftAt,
+        });
+        for (const c of msg.checks) out.checks.push({ messageId: msgId, ...c, at: draftAt });
+        push("message_ready", draftAt, "system");
+      }
+    }
+
+    history.sort((a, b) => a.at.getTime() - b.at.getTime());
+    // an open tracked after the reply does not move the blogger back in the funnel
+    const firstReply = history.find((h) => h.to === "replied")?.at;
+    if (firstReply) {
+      for (let j = history.length - 1; j >= 0; j--) {
+        if (history[j].to === "opened" && history[j].at > firstReply) history.splice(j, 1);
+      }
+    }
+    let prev: BloggerStatus | null = null;
+    for (const h of history) {
+      out.history.push({ id: rng.uuid(), bloggerId, fromStatus: prev, toStatus: h.to, actor: h.actor, at: h.at });
+      prev = h.to;
+    }
+    const blogger = out.bloggers[out.bloggers.length - 1];
+    blogger.status = prev!;
+    blogger.updatedAt = history[history.length - 1].at;
+  }
+  // three automatic refreshes failed this week: feeds the "stats not updated" alert
+  const scraped = out.stats.filter((st) => st.source !== "manual");
+  for (const st of [scraped[5], scraped[40], scraped[80]]) {
+    out.stats.push({
+      id: rng.uuid(), bloggerId: st.bloggerId, source: st.source, status: "failed",
+      error: st.source === "telegram_scrape" ? "не вдалося розпізнати кількість підписників на t.me/s" : "YouTube API: канал не знайдено",
+      fetchedAt: addDays(now, -1),
+    });
+  }
+  return out;
+}
+
+type CheckRow = { check: ReviewReason["check"]; passed: boolean; detail: string | null };
+
+/** Draft messages, including realistic AI mistakes that the checks catch. */
+function draftMessage(o: {
+  firstName: string; niche: Niche; recent: string; subscribers: number; platform: Platform;
+  failure: string | null; template: { subject: string; body: string };
+}) {
+  let aiPart = personalLine(o.niche.label, o.recent, false);
+  let name = o.firstName;
+  let nicheLabel = o.niche.label;
+  let bodyTemplate = o.template.body;
+  const fail: Partial<Record<ReviewReason["check"], string>> = {};
+
+  switch (o.failure) {
+    case "ai_invented_fact":
+      aiPart = "Ваш недавній ролик про поїздку до Японії зібрав чудові відгуки!";
+      fail.ai_factcheck = "згадано ролик про Японію: у даних блогера такого матеріалу немає";
+      break;
+    case "wrong_niche": {
+      const other = NICHES.find((n) => n.key !== o.niche.key && n.key !== "beauty") ?? NICHES[0];
+      nicheLabel = other.label;
+      fail.niche_match = `у листі ніша «${other.label}», а в картці «${o.niche.label}»`;
+      break;
+    }
+    case "placeholder":
+      bodyTemplate = bodyTemplate.replace("{personal}", "{personal} Чекаємо на відповідь, {name_short}!");
+      fail.placeholders = "залишився незаповнений плейсхолдер {name_short}";
+      break;
+    case "name_mismatch":
+      name = o.firstName === "Олена" ? "Ірина" : "Олена";
+      fail.name_match = `звертання «${name}», а в картці «${o.firstName}»`;
+      break;
+    case "stoplist":
+      aiPart += " Гарантуємо 100% охоплення вашої аудиторії!";
+      fail.stoplist = "знайдено фрази зі стоп-листа: «гарантуємо», «100% охоплення»";
+      break;
+    case "too_long":
+      aiPart = Array(6).fill(aiPart + " Ми давно стежимо за вашою творчістю і щиро захоплюємося тим, як ви працюєте з аудиторією.").join(" ");
+      fail.length = "лист задовгий: понад 1500 символів";
+      break;
+    case "ai_invented_number":
+      aiPart = `Вражає, як ви зібрали 500 тисяч підписників! ${aiPart}`;
+      fail.ai_factcheck = `згадано «500 тисяч підписників», а в даних ${o.subscribers.toLocaleString("uk-UA")}`;
+      break;
+    case "ai_wrong_platform":
+      if (o.platform !== "youtube") {
+        aiPart = `Дуже подобається ваш YouTube-канал. ${aiPart}`;
+        fail.ai_factcheck = `згадано YouTube-канал, а блогер веде ${o.platform}`;
+      } else {
+        aiPart = `Дуже подобається ваш Telegram-канал. ${aiPart}`;
+        fail.ai_factcheck = "згадано Telegram-канал, а блогер веде YouTube";
+      }
+      break;
+  }
+
+  const vars = { name, niche: nicheLabel, brand: DEMO_BRAND, personal: aiPart };
+  const checks: CheckRow[] = (["name_match", "niche_match", "placeholders", "length", "stoplist", "ai_factcheck"] as const).map((c) => ({
+    check: c,
+    passed: !fail[c],
+    detail: fail[c] ?? null,
+  }));
+  return {
+    subject: fill(o.template.subject, vars),
+    body: fill(bodyTemplate, vars),
+    aiPart,
+    checks,
+    reasons: checks.filter((c) => !c.passed).map((c) => ({ check: c.check, message: c.detail! })),
+  };
+}

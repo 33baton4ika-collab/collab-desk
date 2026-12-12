@@ -45,3 +45,6 @@ next-env.d.ts
 /.pglite/
 /test-results/
 /playwright-report/
+
+# local tool settings
+/.claude/
