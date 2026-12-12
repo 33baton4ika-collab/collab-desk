@@ -8,6 +8,8 @@ const ITEMS = [
   { href: "/", label: "Дашборд" },
   { href: "/bloggers", label: "Блогери" },
   { href: "/queue", label: "Черга схвалення" },
+  { href: "/analytics", label: "Хто відповідає" },
+  { href: "/report", label: "Звіт" },
   { href: "/import", label: "Імпорт" },
 ] as const;
 
