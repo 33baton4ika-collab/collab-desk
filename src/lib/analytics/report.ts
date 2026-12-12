@@ -14,7 +14,7 @@ export type WeeklyReport = {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-async function countWindow(db: DB, workspaceId: string, from: Date, to: Date) {
+export async function countWindow(db: DB, workspaceId: string, from: Date, to: Date) {
   const sentQ = db
     .select({ n: count() })
     .from(messages)

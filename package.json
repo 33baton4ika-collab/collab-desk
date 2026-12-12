@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed-demo.ts",
-    "worker:telegram": "tsx worker/telegram/run.ts"
+    "worker:telegram": "tsx worker/telegram/run.ts",
+    "telegram:setup": "tsx scripts/telegram-setup.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

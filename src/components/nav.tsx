@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/analytics", label: "Хто відповідає" },
   { href: "/report", label: "Звіт" },
   { href: "/import", label: "Імпорт" },
+  { href: "/settings", label: "Налаштування" },
 ] as const;
 
 function Links({ path }: { path: string | null }) {

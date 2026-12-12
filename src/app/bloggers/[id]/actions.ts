@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { bloggerStatus } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { bloggerStatus, bloggers } from "@/db/schema";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { changeStatus } from "@/lib/funnel/change-status";
 
@@ -16,6 +17,12 @@ export async function changeStatusAction(_prev: StatusActionState, form: FormDat
     const { db, ws } = await requireWorkspace();
     const r = await changeStatus(db, ws.id, bloggerId, to as (typeof bloggerStatus.enumValues)[number]);
     if (!r.ok) return { error: r.error };
+    if (to === "replied") {
+      const { notifyReplied } = await import("@/lib/telegram/notify");
+      const { appUrl, botFromEnv } = await import("@/lib/telegram/client");
+      const [b] = await db.select({ id: bloggers.id, name: bloggers.name, handle: bloggers.handle }).from(bloggers).where(eq(bloggers.id, bloggerId));
+      if (b) await notifyReplied(db, botFromEnv(), appUrl(), ws.id, b); // never throws
+    }
     revalidatePath(`/bloggers/${bloggerId}`);
     revalidatePath("/");
     return { error: null };
