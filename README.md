@@ -2,6 +2,10 @@
 
 Outreach to bloggers without the manual routine: import contacts, collect stats, AI-personalised messages with automated fact-checking, follow-ups, and "who actually replies" analytics.
 
+[![CI](https://github.com/33baton4ika-collab/collab-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/33baton4ika-collab/collab-desk/actions/workflows/ci.yml)
+
+**Live demo:** https://collab-desk-zeta.vercel.app (synthetic data; every visitor gets a private sandbox)
+
 > Work in progress. See [PLAN.md](PLAN.md) for architecture and stages, [CHANGELOG.md](CHANGELOG.md) for progress.
 
 ## Run locally
