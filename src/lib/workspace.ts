@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, asc, count, eq, gte, inArray, lt } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { workspaces } from "@/db/schema";
-import { DEMO_SETTINGS, generateDemo } from "@/lib/demo/generate";
+import { DEMO_SETTINGS, demoForNow } from "@/lib/demo/generate";
 import { insertDemo } from "@/lib/demo/insert";
 
 export { WORKSPACE_COOKIE } from "./workspace-cookie";
@@ -49,7 +49,7 @@ export async function createDemoSandbox(
     .values({ kind: "demo", name: "Демо-пісочниця", settings: DEMO_SETTINGS, createdIpHash: ipHash, createdAt: now, lastSeenAt: now })
     .returning({ id: workspaces.id });
   try {
-    await insertDemo(db, generateDemo({ now, workspaceId: ws.id }));
+    await insertDemo(db, demoForNow(now, ws.id));
   } catch (e) {
     await db.delete(workspaces).where(eq(workspaces.id, ws.id)); // no half-filled sandboxes
     throw e;

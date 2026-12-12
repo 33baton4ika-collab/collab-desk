@@ -116,3 +116,19 @@ describe("demo generator", () => {
     expect(await db.$count(messages)).toBe(data.messages.length);
   });
 });
+
+describe("demo is the same dataset on every day", () => {
+  it("shifts by whole weeks: weekdays, outcomes and relative timing do not depend on the visit date", async () => {
+    const { demoForNow, DEMO_ANCHOR } = await import("@/lib/demo/generate");
+    const later = new Date(DEMO_ANCHOR.getTime() + 23 * 86_400_000 + 5 * 3_600_000); // 3 weeks + 2 days later
+    const a = demoForNow(DEMO_ANCHOR, WS);
+    const b = demoForNow(later, WS);
+    const replied = (d: typeof a) => d.history.filter((h) => h.toStatus === "replied").map((h) => h.bloggerId);
+    expect(replied(b)).toEqual(replied(a));
+    expect(b.messages.map((m) => m.sendWeekday)).toEqual(a.messages.map((m) => m.sendWeekday));
+    const shift = b.messages[0].createdAt!.getTime() - a.messages[0].createdAt!.getTime();
+    expect(shift).toBe(21 * 86_400_000);
+    expect(b.history.every((h) => h.at! <= later)).toBe(true);
+    expect(b.followups[0].dueDate).toBe("2027-01-02");
+  });
+});

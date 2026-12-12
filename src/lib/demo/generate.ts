@@ -366,3 +366,39 @@ function draftMessage(o: {
     reasons: checks.filter((c) => !c.passed).map((c) => ({ check: c.check, message: c.detail! })),
   };
 }
+
+/**
+ * The demo is generated for a fixed anchor date and then moved forward by WHOLE WEEKS.
+ * Generating "relative to today" would change every send's weekday, and with it the random
+ * outcomes: the planted patterns (and the tests that check them) would hold on one day and not
+ * on the next. Whole-week shifts keep weekdays, outcomes and all relative timings identical.
+ */
+export const DEMO_ANCHOR = new Date("2026-12-12T10:00:00Z");
+const WEEK_MS = 7 * 86_400_000;
+
+export function weeksShift(now: Date, anchor = DEMO_ANCHOR): number {
+  return Math.floor((now.getTime() - anchor.getTime()) / WEEK_MS) * WEEK_MS;
+}
+
+export function shiftDemo(d: DemoData, ms: number): DemoData {
+  if (!ms) return d;
+  const t = <T extends Date | null | undefined>(x: T): T => (x instanceof Date ? (new Date(x.getTime() + ms) as T) : x);
+  const day = (s: string) => new Date(Date.parse(`${s}T12:00:00Z`) + ms).toISOString().slice(0, 10);
+  return {
+    templates: d.templates.map((x) => ({ ...x, createdAt: t(x.createdAt) })),
+    bloggers: d.bloggers.map((x) => ({ ...x, createdAt: t(x.createdAt), updatedAt: t(x.updatedAt) })),
+    stats: d.stats.map((x) => ({ ...x, fetchedAt: t(x.fetchedAt) })),
+    history: d.history.map((x) => ({ ...x, at: t(x.at) })),
+    messages: d.messages.map((x) => ({
+      ...x, createdAt: t(x.createdAt), approvedAt: t(x.approvedAt), sentAt: t(x.sentAt), openedAt: t(x.openedAt), clickedAt: t(x.clickedAt),
+    })),
+    checks: d.checks.map((x) => ({ ...x, at: t(x.at) })),
+    events: d.events.map((x) => ({ ...x, at: t(x.at) })),
+    followups: d.followups.map((x) => ({ ...x, createdAt: t(x.createdAt), dueDate: day(x.dueDate) })),
+  };
+}
+
+/** The dataset a visitor gets: the verified anchor-date demo, moved to the current week. */
+export function demoForNow(now: Date, workspaceId: string): DemoData {
+  return shiftDemo(generateDemo({ now: DEMO_ANCHOR, workspaceId }), weeksShift(now));
+}
