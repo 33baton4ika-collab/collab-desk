@@ -3,11 +3,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
+import { unstable_rethrow } from "next/navigation";
 import { parseCsv } from "@/lib/import/parse";
 import { importTable, type ImportReport } from "@/lib/import/run-import";
 import { fetchSheet } from "@/lib/import/sheets";
-import { getCurrentWorkspaceId } from "@/lib/workspace";
+import { requireWorkspace } from "@/lib/current-workspace";
 
 export type ImportState =
   | { status: "idle" }
@@ -20,12 +20,12 @@ async function run(source: "csv" | "sheets" | "sample", load: () => Promise<Impo
   try {
     const loaded = await load();
     if ("status" in loaded) return loaded;
-    const db = await getDb();
-    const wsId = await getCurrentWorkspaceId(db);
-    const report = await importTable(db, wsId, loaded, source);
+    const { db, ws } = await requireWorkspace();
+    const report = await importTable(db, ws.id, loaded, source);
     revalidatePath("/import");
     return { status: "done", report } as ImportState;
   } catch (e) {
+    unstable_rethrow(e); // let redirect() (no sandbox yet) through
     console.error(`[import:${source}] failed`, e);
     return { status: "error", message: "Імпорт не вдався через внутрішню помилку. Дані не змінено, спробуйте ще раз." } as ImportState;
   }

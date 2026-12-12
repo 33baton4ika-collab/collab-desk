@@ -1,9 +1,7 @@
 import { desc, eq } from "drizzle-orm";
-import { connection } from "next/server";
 import { Suspense } from "react";
-import { getDb } from "@/db/client";
 import { importBatches } from "@/db/schema";
-import { getCurrentWorkspaceId } from "@/lib/workspace";
+import { requireWorkspace } from "@/lib/current-workspace";
 import { ImportPanel } from "./import-panel";
 
 export const metadata = { title: "Імпорт блогерів · Collab Desk" };
@@ -11,9 +9,8 @@ export const metadata = { title: "Імпорт блогерів · Collab Desk" 
 const SOURCE_LABEL = { csv: "CSV", sheets: "Google Таблиця", sample: "приклад" } as const;
 
 async function RecentImports() {
-  await connection(); // per-request data: never part of the prerendered shell
-  const db = await getDb();
-  const wsId = await getCurrentWorkspaceId(db);
+  const { db, ws } = await requireWorkspace();
+  const wsId = ws.id;
   const rows = await db
     .select()
     .from(importBatches)
@@ -51,7 +48,7 @@ async function RecentImports() {
 
 export default function ImportPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-10 px-6 py-12">
+    <main className="max-w-3xl space-y-10">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Імпорт блогерів</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
