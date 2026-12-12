@@ -35,6 +35,21 @@ describe("fetchSheet via Sheets API", () => {
     expect(!r.ok && r.error).toContain("Усі, хто має посилання");
   });
 
+  it("a key that may not call the Sheets API is not mistaken for a private sheet: falls back to CSV and says why", async () => {
+    const f = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: 403, message: "Permission denied on the service.", status: "PERMISSION_DENIED" } }), { status: 403 }))
+      .mockResolvedValueOnce(new Response("name,link\nОля,t.me/olga\n", { headers: { "content-type": "text/csv" } }));
+    const r = await fetchSheet(URL_GID, { apiKey: "k", fetchImpl: f });
+    expect(r.ok && r.via).toBe("csv_export");
+    expect(r.ok && r.note).toContain("Google Sheets API");
+  });
+
+  it("a real 'no access' answer still asks to share the sheet", async () => {
+    const f = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: 403, message: "The caller does not have permission" } }), { status: 403 }));
+    const r = await fetchSheet(URL_GID, { apiKey: "k", fetchImpl: f });
+    expect(!r.ok && r.error).toContain("Усі, хто має посилання");
+  });
+
   it("turns network failures into a readable error", async () => {
     const f = vi.fn<typeof fetch>().mockRejectedValueOnce(new TypeError("fetch failed"));
     vi.spyOn(console, "error").mockImplementation(() => {});

@@ -43,14 +43,16 @@ export async function importSheetAction(_prev: ImportState, form: FormData): Pro
   const url = String(form.get("url") ?? "").trim();
   if (!url) return { status: "error", message: "Вставте посилання на Google Таблицю." };
   let via: string | undefined;
+  let note: string | undefined;
   const result = await run("sheets", async () => {
     const r = await fetchSheet(url);
     if (!r.ok) return { status: "error", message: r.error };
     via = r.via;
+    note = r.note;
     return r.table;
   });
   if (result.status === "done" && via === "csv_export") {
-    result.sourceNote = "Прочитано через публічний CSV-експорт таблиці: ключ Google Sheets API ще не налаштовано.";
+    result.sourceNote = note ?? "Прочитано через публічний CSV-експорт таблиці: ключ Google Sheets API ще не налаштовано.";
   }
   return result;
 }

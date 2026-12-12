@@ -11,8 +11,11 @@ import { parseCsv, tableFromMatrix, type ParsedTable } from "./parse";
 
 export type SheetRef = { spreadsheetId: string; gid: string | null };
 export type SheetsResult =
-  | { ok: true; table: ParsedTable; via: "sheets_api" | "csv_export" }
+  | { ok: true; table: ParsedTable; via: "sheets_api" | "csv_export"; note?: string }
   | { ok: false; error: string };
+
+/** The key is not allowed to call the Sheets API (API disabled or not in the key's restrictions). */
+class ApiNotAllowed extends Error {}
 
 export function parseSheetUrl(raw: string): SheetRef | null {
   let url: URL;
@@ -42,7 +45,15 @@ export async function fetchSheet(
     return { ok: false, error: "це не схоже на посилання на Google Таблицю (docs.google.com/spreadsheets/d/…)" };
   }
   try {
-    return apiKey ? await viaApi(ref, apiKey, fetchImpl) : await viaCsvExport(ref, fetchImpl);
+    if (!apiKey) return await viaCsvExport(ref, fetchImpl);
+    try {
+      return await viaApi(ref, apiKey, fetchImpl);
+    } catch (e) {
+      if (!(e instanceof ApiNotAllowed)) throw e;
+      // say why, then still try the public CSV export so the user is not blocked
+      const r = await viaCsvExport(ref, fetchImpl);
+      return r.ok ? { ...r, note: "Ключу Google не дозволено Sheets API (увімкніть «Google Sheets API» в Google Cloud і додайте його в обмеження ключа). Таблицю прочитано через публічний CSV-експорт." } : r;
+    }
   } catch (e) {
     console.error("[sheets] fetch failed", e);
     return { ok: false, error: "не вдалося зв'язатися з Google. Спробуйте ще раз за хвилину" };
@@ -52,7 +63,13 @@ export async function fetchSheet(
 async function viaApi(ref: SheetRef, key: string, f: Fetch): Promise<SheetsResult> {
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${ref.spreadsheetId}`;
   const meta = await f(`${base}?fields=sheets.properties(sheetId,title)&key=${encodeURIComponent(key)}`);
-  if (meta.status === 403 || meta.status === 404) return { ok: false, error: NOT_SHARED };
+  if (meta.status === 403) {
+    const body = await meta.text().catch(() => "");
+    // "Permission denied on the service", SERVICE_DISABLED, API_KEY_SERVICE_BLOCKED: a key problem, not a sharing problem
+    if (/on the service|SERVICE_DISABLED|API_KEY_SERVICE_BLOCKED|has not been used|is disabled|blocked/i.test(body)) throw new ApiNotAllowed();
+    return { ok: false, error: NOT_SHARED };
+  }
+  if (meta.status === 404) return { ok: false, error: NOT_SHARED };
   if (!meta.ok) return { ok: false, error: `Google Sheets API відповів помилкою ${meta.status}` };
 
   const { sheets = [] } = (await meta.json()) as { sheets?: { properties: { sheetId: number; title: string } }[] };
