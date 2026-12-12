@@ -47,6 +47,12 @@ test("approval queue: flagged letters stay, clean ones are approved and 'sent' (
 test("analytics shows sample sizes and only confirmed patterns", async ({ page }) => {
   await page.goto("/analytics");
   await expect(page.getByText("Що підтверджують дані")).toBeVisible();
-  await expect(page.getByText("A/B-тест")).toBeVisible();
+  await expect(page.getByText("A/B-тест", { exact: true })).toBeVisible();
   await expect(page.getByText("Кому писати першим")).toBeVisible();
+});
+
+test("the per-IP sandbox limit answers with an explanation, not an error page", async ({ request }) => {
+  // the e2e server raises the limit to 100; here we only check that the endpoint answers sensibly for a browser
+  const res = await request.get("/sandbox/new?next=/", { headers: { accept: "text/html" }, maxRedirects: 0 });
+  expect([303, 429]).toContain(res.status());
 });

@@ -10,7 +10,7 @@ export const WORKSPACE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 /** Limits that keep the free database tier safe. ~5 MB per sandbox. */
 export const SANDBOX_LIMITS = {
-  perIpPerHour: 5,
+  perIpPerHour: Number(process.env.SANDBOX_PER_IP_PER_HOUR ?? 5),
   maxSandboxes: 300,
   inactiveDays: 7,
   /** last_seen_at is written at most this often per sandbox */

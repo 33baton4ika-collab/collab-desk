@@ -26,6 +26,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/about`,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
-    env: { DATABASE_URL: "./.pglite-e2e", NODE_ENV: "production" },
+    // every test opens a fresh browser context = a new sandbox from the same IP
+    env: { DATABASE_URL: "./.pglite-e2e", NODE_ENV: "production", SANDBOX_PER_IP_PER_HOUR: "100" },
   },
 });
