@@ -334,7 +334,7 @@ function draftMessage(o: {
       fail.stoplist = "знайдено фрази зі стоп-листа: «гарантуємо», «100% охоплення»";
       break;
     case "too_long":
-      aiPart = Array(6).fill(aiPart + " Ми давно стежимо за вашою творчістю і щиро захоплюємося тим, як ви працюєте з аудиторією.").join(" ");
+      aiPart = Array(10).fill(aiPart + " Ми давно стежимо за вашою творчістю і щиро захоплюємося тим, як ви працюєте з аудиторією.").join(" ");
       fail.length = "лист задовгий: понад 1500 символів";
       break;
     case "ai_invented_number":

@@ -7,6 +7,7 @@ import { Suspense } from "react";
 const ITEMS = [
   { href: "/", label: "Дашборд" },
   { href: "/bloggers", label: "Блогери" },
+  { href: "/queue", label: "Черга схвалення" },
   { href: "/import", label: "Імпорт" },
 ] as const;
 

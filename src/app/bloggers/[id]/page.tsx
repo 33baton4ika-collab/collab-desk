@@ -7,7 +7,11 @@ import { requireWorkspace } from "@/lib/current-workspace";
 import { PLATFORM_LABEL, fmtCompact, fmtDate } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 import { getBlogger } from "@/lib/queries/bloggers";
+import { GenerateButton } from "./generate-button";
 import { StatusActions } from "./status-actions";
+
+// generating a draft makes two AI calls
+export const maxDuration = 60;
 
 const KIND = { initial: "Перший лист", followup_1: "Нагадування 1", followup_2: "Нагадування 2" } as const;
 const MSG_STATUS = { draft: "чекає схвалення", needs_review: "на ручній перевірці", approved: "схвалено", rejected: "відхилено", sent: "надіслано", failed: "помилка відправки" } as const;
@@ -53,10 +57,21 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
         <StatusBadge status={b.status} />
       </header>
 
-      <Card title="Змінити статус">
-        <StatusActions bloggerId={b.id} status={b.status} />
-        {b.status === "published" && <p className="text-sm text-ink-2">Інтеграція вийшла, воронку завершено.</p>}
-      </Card>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card title="Змінити статус">
+          <StatusActions bloggerId={b.id} status={b.status} />
+          {b.status === "published" && <p className="text-sm text-ink-2">Інтеграція вийшла, воронку завершено.</p>}
+        </Card>
+        {(b.status === "new" || b.status === "message_ready") && (
+          <Card title="Перший лист">
+            {b.email ? (
+              <GenerateButton bloggerId={b.id} hasDraft={data.messages.some((m) => m.status === "draft" || m.status === "needs_review")} />
+            ) : (
+              <p className="text-sm text-ink-2">Щоб написати, додайте блогеру email.</p>
+            )}
+          </Card>
+        )}
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Контакти">

@@ -1,0 +1,58 @@
+import { Suspense } from "react";
+import { providerFromEnv } from "@/lib/ai";
+import { requireWorkspace } from "@/lib/current-workspace";
+import { getQueue } from "@/lib/queries/queue";
+import { BulkActions } from "./bulk-actions";
+import { MessageCard } from "./message-card";
+
+export const metadata = { title: "Черга схвалення · Collab Desk" };
+// generating 5 drafts makes up to 10 AI calls
+export const maxDuration = 60;
+
+export default function QueuePage() {
+  return (
+    <main className="space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Черга схвалення</h1>
+        <p className="max-w-2xl text-sm text-ink-2">
+          Жоден лист не надсилається без схвалення людиною. Кожен лист проходить п’ять автоматичних перевірок і другий прохід ШІ,
+          який шукає вигадані факти про блогера. Листи з зауваженнями чекають ручної перевірки і не потрапляють у масове схвалення.
+        </p>
+      </header>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-line/60" />}>
+        <Queue />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Queue() {
+  const { db, ws } = await requireWorkspace();
+  const q = await getQueue(db, ws.id);
+  const provider = providerFromEnv();
+  const aiMode = provider.usesAi ? `ШІ: ${provider.model} (безкоштовний тариф, з лімітом)` : "ШІ не налаштовано: листи збираються з даних картки";
+
+  return (
+    <div className="space-y-8">
+      <BulkActions drafts={q.drafts.length} aiMode={aiMode} />
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium"><span aria-hidden className="mr-1 text-serious">▲</span>На ручній перевірці ({q.review.length})</h2>
+        {q.review.length === 0 ? <p className="text-sm text-ink-2">Немає листів із зауваженнями.</p> : q.review.map((m) => <MessageCard key={m.id} m={m} />)}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium">Пройшли перевірку, чекають схвалення ({q.drafts.length})</h2>
+        {q.drafts.length === 0 ? <p className="text-sm text-ink-2">Порожньо.</p> : q.drafts.map((m) => <MessageCard key={m.id} m={m} />)}
+      </section>
+
+      {q.approved.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-medium">Схвалені, чекають відправки ({q.approved.length})</h2>
+          <p className="text-sm text-ink-2">Відправка з’явиться на етапі 4.</p>
+          {q.approved.map((m) => <MessageCard key={m.id} m={m} />)}
+        </section>
+      )}
+    </div>
+  );
+}

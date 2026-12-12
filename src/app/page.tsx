@@ -68,7 +68,7 @@ async function Dashboard() {
                 <span className="font-medium tabular-nums">{d.queue.needsReview}</span>
               </li>
             </ul>
-            <p className="mt-3 text-xs text-ink-2">Черга схвалення з’явиться на етапі 3.</p>
+            <Link href="/queue" className="mt-3 inline-block text-sm underline-offset-2 hover:underline">Відкрити чергу схвалення →</Link>
           </Card>
 
           {d.failedStats.length > 0 && (
