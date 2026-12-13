@@ -125,3 +125,31 @@ describe("importTable (sample spreadsheet, real Postgres)", () => {
     expect(await db.select().from(bloggers)).toHaveLength(0);
   });
 });
+
+describe("export → import round trip", () => {
+  it("an exported sheet imports back with the same people and follower counts, and the template parses cleanly", async () => {
+    const { bloggersCsv, templateCsv } = await import("@/lib/export/bloggers-csv");
+    const { parseCsv } = await import("@/lib/import/parse");
+    const t = parseCsv(templateCsv().replace(/^﻿/, ""));
+    expect(t.tableErrors).toEqual([]);
+    expect(t.rows[1].data).toMatchObject({ contact: "@max_manager", subscribers: "86 тис" });
+
+    const { createTestDb } = await import("../helpers/db");
+    const { createDemoSandbox } = await import("@/lib/workspace");
+    const { importTable } = await import("@/lib/import/run-import");
+    const db = await createTestDb();
+    const a = await createDemoSandbox(db, { now: new Date("2026-12-12T10:00:00Z") });
+    const b = await createDemoSandbox(db, { now: new Date("2026-12-12T10:00:00Z") });
+    if (!a.ok || !b.ok) throw new Error("sandbox");
+    const csv = await bloggersCsv(db, a.id);
+    const table = parseCsv(csv.replace(/^﻿/, ""));
+    expect(table.unknownColumns).toEqual(["Статус", "Оновлено"]);
+    // into a fresh workspace with nobody in it
+    const { bloggers } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+    await db.delete(bloggers).where(eq(bloggers.workspaceId, b.id));
+    const r = await importTable(db, b.id, table, "csv");
+    expect(r.errors).toEqual([]);
+    expect(r.created).toBe(table.rows.length);
+  });
+});

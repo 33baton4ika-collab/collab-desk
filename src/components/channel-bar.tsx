@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { channelDraftAction, markSentAction, type ChannelMessage } from "@/app/queue/actions";
 import type { Platform } from "@/db/schema";
-import { channelHref, channelsFor, textFor, type Channel } from "@/lib/messages/channels";
+import { channelsFor, textFor, type Channel } from "@/lib/messages/channels";
 
 /* brand glyphs are not in lucide: simple outlines in the same stroke style */
 const Ig = () => (
@@ -41,7 +41,8 @@ export function ChannelBar({ blogger, message: initial = null, compact = false }
   const [message, setMessage] = useState<ChannelMessage | null>(initial);
   const [shown, setShown] = useState<{ ch: Channel; text: string } | null>(null);
   const [status, setStatus] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
-  const [sentVia, setSentVia] = useState<string | null>(initial?.status === "sent" ? "раніше" : null);
+  // which channel this letter went through (only that one turns green); "earlier" when it was sent before this page opened
+  const [sentKey, setSentKey] = useState<Channel["key"] | "earlier" | null>(initial?.status === "sent" ? "earlier" : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
   const [, start] = useTransition();
@@ -60,7 +61,7 @@ export function ChannelBar({ blogger, message: initial = null, compact = false }
 
   function blocked(m: ChannelMessage) {
     if (m.status !== "needs_review") return false;
-    setStatus({ tone: "err", text: `Перевірки знайшли проблему: ${m.reasons.map((x) => x.message).join("; ")}. Виправте лист у черзі.` });
+    setStatus({ tone: "err", text: `Перевірки знайшли проблему: ${m.reasons.map((x) => x.message).join("; ")}. Виправте його в розділі «Листи на перевірку».` });
     return true;
   }
 
@@ -82,13 +83,13 @@ export function ChannelBar({ blogger, message: initial = null, compact = false }
   }
 
   async function openChannel(ch: Channel) {
-    if (ch.kind === "email") {
-      setBusy(`o-${ch.key}`);
-      const m = await ensure();
-      setBusy(null);
-      if (!m || blocked(m)) return;
-      window.location.assign(channelHref(ch, m)!); // the mail app opens a ready letter: just press Send
-      setStatus({ tone: "ok", text: "Відкрито лист у поштовій програмі. Після відправки натисніть ✓." });
+    if (ch.kind === "email" && ch.address) {
+      try {
+        await navigator.clipboard.writeText(ch.address);
+        setStatus({ tone: "ok", text: `Адресу скопійовано: ${ch.address}. Далі 💬 скопіює текст листа.` });
+      } catch {
+        setStatus({ tone: "ok", text: `Адреса: ${ch.address}` });
+      }
       return;
     }
     if (ch.open) {
@@ -107,10 +108,14 @@ export function ChannelBar({ blogger, message: initial = null, compact = false }
       return;
     }
     if (blocked(message)) return;
+    if (sentKey) {
+      setStatus({ tone: "ok", text: "Цей лист уже позначено як надісланий." });
+      return;
+    }
     start(async () => {
       const r = await markSentAction(message.id, ch.key);
       if (!r.ok) return setStatus({ tone: "err", text: r.error ?? "Помилка" });
-      setSentVia(VIA[ch.kind]);
+      setSentKey(ch.key);
       setStatus({ tone: "ok", text: `Позначено: надіслано через ${VIA[ch.kind]}. Воронку оновлено.` });
     });
   }
@@ -119,33 +124,33 @@ export function ChannelBar({ blogger, message: initial = null, compact = false }
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        {channels.map((ch) => (
-          <span key={ch.key} className={`inline-flex items-center gap-0.5 rounded-full p-0.5 ${sentVia ? "bg-good/10" : "bg-surface-2"}`}>
-            <button type="button" onClick={() => openChannel(ch)} disabled={!!busy} className={btn}
-              title={ch.kind === "email" ? `Відкрити готовий лист: ${ch.address}` : ch.open ? `Відкрити: ${ch.label}` : `Скопіювати: ${ch.address}`}
-              aria-label={ch.kind === "email" ? `Відкрити готовий лист на ${ch.address}` : `Відкрити ${ch.label}`}>
-              {busy === `o-${ch.key}` ? <Loader2 aria-hidden size={15} className="animate-spin" /> : <Glyph kind={ch.kind} />}
-            </button>
-            {ch.kind !== "youtube" && (
+        {channels.map((ch) => {
+          const done = sentKey === ch.key;
+          return (
+            <span key={ch.key} className={`inline-flex items-center gap-0.5 rounded-full p-0.5 ${done ? "bg-mint text-mint-ink" : "bg-surface-2"}`}>
+              <button type="button" onClick={() => openChannel(ch)} disabled={!!busy} className={btn}
+                title={ch.kind === "email" ? `Скопіювати адресу: ${ch.address}` : ch.open ? `Відкрити: ${ch.label}` : `Скопіювати: ${ch.address}`}
+                aria-label={ch.kind === "email" ? `Скопіювати адресу ${ch.address}` : `Відкрити ${ch.label}`}>
+                {busy === `o-${ch.key}` ? <Loader2 aria-hidden size={15} className="animate-spin" /> : <Glyph kind={ch.kind} />}
+              </button>
               <button type="button" onClick={() => copyText(ch)} disabled={!!busy} className={btn}
                 title={`Скопіювати готовий текст для ${KIND_NAME[ch.kind]}`} aria-label={`Скопіювати готовий текст для ${KIND_NAME[ch.kind]}`}>
                 {busy === `t-${ch.key}` ? <Loader2 aria-hidden size={15} className="animate-spin" /> : <MessageSquareText aria-hidden size={15} strokeWidth={1.7} />}
               </button>
-            )}
-            {ch.kind !== "youtube" && (
-              <button type="button" onClick={() => tick(ch)} disabled={!!busy || !!sentVia} className={`${btn} ${sentVia ? "text-good-text" : "text-ink-2"}`}
-                title="Позначити: надіслала через цей канал" aria-label={`Надіслала через ${VIA[ch.kind]}`} aria-pressed={!!sentVia}>
-                <Check aria-hidden size={15} strokeWidth={2.2} />
+              <button type="button" onClick={() => tick(ch)} disabled={!!busy}
+                className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${done ? "bg-white/70" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
+                title={`Позначити: написала через ${VIA[ch.kind]}`} aria-label={`Написала через ${VIA[ch.kind]}`} aria-pressed={done}>
+                <Check aria-hidden size={14} strokeWidth={2.4} /> {done ? "написала" : "написала?"}
               </button>
-            )}
-          </span>
-        ))}
-        {sentVia && <span className="text-xs text-good-text">надіслано{sentVia !== "раніше" ? ` через ${sentVia}` : ""}</span>}
+            </span>
+          );
+        })}
+        {sentKey === "earlier" && <span className="text-xs text-good-text">уже надіслано</span>}
       </div>
       {status && (
         <p role={status.tone === "err" ? "alert" : "status"} className={`text-xs ${status.tone === "err" ? "text-critical" : "text-ink-2"}`}>
           {status.text}
-          {status.tone === "err" && message?.status === "needs_review" && <> <Link href="/queue" className="underline">До черги →</Link></>}
+          {status.tone === "err" && message?.status === "needs_review" && <> <Link href="/queue" className="underline">До листів на перевірку →</Link></>}
         </p>
       )}
       {shown && (!compact || copyFailed) && (

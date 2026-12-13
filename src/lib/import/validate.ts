@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ImportRowError, Platform } from "@/db/schema";
+import { parseCompactNumber } from "@/lib/stats/compact-number";
 import { normalizeProfile, type NormalizedProfile } from "./normalize";
 import type { RawRow } from "./parse";
 
@@ -11,6 +12,7 @@ export type Contact = NormalizedProfile & {
   email: string | null;
   contactOther: string | null;
   notes: string | null;
+  subscribers: number | null;
 };
 
 const PLATFORM_ALIASES: Record<string, Platform> = {
@@ -65,6 +67,12 @@ export function validateRow(
     if (v && v.length > max) err(field, `поле «${field}» задовге (${v.length} символів, максимум ${max})`);
   }
 
+  let subscribers: number | null = null;
+  if (row.subscribers?.trim()) {
+    subscribers = parseCompactNumber(row.subscribers);
+    if (subscribers === null) warnings.push({ row: rowNumber, field: "subscribers", message: `не вдалося прочитати кількість підписників «${row.subscribers}»: пропущено` });
+  }
+
   if (errors.length || !norm.ok) return { ok: false, errors };
 
   let name = row.name?.trim() ?? "";
@@ -88,6 +96,7 @@ export function validateRow(
       email,
       contactOther,
       notes: row.notes?.trim() || null,
+      subscribers,
     },
   };
 }

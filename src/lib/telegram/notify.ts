@@ -51,7 +51,7 @@ export async function sendDailyDigests(db: DB, client: TelegramClient | null, ap
     if (!t.followupsDue && !t.drafts && !t.needsReview && !t.statsFailed) continue;
     sent += await notifyWorkspace(db, client, ws, (token) => ({
       text: formatToday(t),
-      buttons: [{ text: "Відкрити чергу схвалення", url: openUrl(appUrl, token, "/queue") }],
+      buttons: [{ text: "Відкрити листи на перевірку", url: openUrl(appUrl, token, "/queue") }],
     }));
   }
   return { workspaces: rows.length, sent };

@@ -11,7 +11,7 @@ const HELP =
   "Я бот Collab Desk.\n\n" +
   "/today — що зробити сьогодні\n" +
   "/stats — воронка за тиждень\n" +
-  "/approve — посилання на чергу схвалення\n\n" +
+  "/approve — посилання на листи, що чекають перевірки\n\n" +
   "Також я пишу сам: коли блогер відповів і щоранку, якщо є що схвалити.";
 
 export function newLinkToken(): string {
@@ -81,7 +81,7 @@ export async function handleUpdate(db: DB, update: TgUpdate, ctx: { appUrl: stri
   switch (cmd) {
     case "/today": {
       const t = await todaySummary(db, link.workspaceId, ctx.now);
-      return reply(formatToday(t), [{ text: "Відкрити чергу схвалення", url: openUrl(ctx.appUrl, link.linkToken, "/queue") }]);
+      return reply(formatToday(t), [{ text: "Відкрити листи на перевірку", url: openUrl(ctx.appUrl, link.linkToken, "/queue") }]);
     }
     case "/stats": {
       const { cur, prev } = await weekStats(db, link.workspaceId, ctx.now);
@@ -100,7 +100,7 @@ export async function handleUpdate(db: DB, update: TgUpdate, ctx: { appUrl: stri
       const waiting = t.drafts + t.needsReview;
       return reply(
         waiting ? `На схвалення: ${t.drafts} пройшли перевірку, ${t.needsReview} з зауваженнями.` : "Зараз нічого не чекає схвалення.",
-        [{ text: "Відкрити чергу схвалення", url: openUrl(ctx.appUrl, link.linkToken, "/queue") }],
+        [{ text: "Відкрити листи на перевірку", url: openUrl(ctx.appUrl, link.linkToken, "/queue") }],
       );
     }
     case "/help":

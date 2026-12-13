@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { DB } from "@/db/client";
 import {
   bloggerStats,
+  contactLog,
   bloggers,
   emailEvents,
   followupTasks,
@@ -43,6 +44,7 @@ export function rekey(data: DemoData): DemoData {
     checks: data.checks.map((c) => ({ ...c, messageId: id(c.messageId)! })),
     events: data.events.map((e) => ({ ...e, messageId: id(e.messageId), providerEventId: provider(e.providerEventId)! })),
     followups: data.followups.map((f) => ({ ...f, bloggerId: id(f.bloggerId)! })),
+    contacts: data.contacts.map((c) => ({ ...c, id: id(c.id)!, bloggerId: id(c.bloggerId)! })),
   };
 }
 
@@ -58,5 +60,6 @@ export async function insertDemo(db: DB, generated: DemoData) {
     await insertChunked(data.checks, (c) => tx.insert(messageChecks).values(c));
     await insertChunked(data.events, (c) => tx.insert(emailEvents).values(c));
     await insertChunked(data.followups, (c) => tx.insert(followupTasks).values(c));
+    await insertChunked(data.contacts, (c) => tx.insert(contactLog).values(c));
   });
 }

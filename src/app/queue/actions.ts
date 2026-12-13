@@ -156,7 +156,7 @@ export async function generateFollowupsAction(_prev: ActionState): Promise<Actio
       made++;
     }
     refresh();
-    return done([`Підготовлено нагадувань: ${made}. Вони в черзі схвалення.`, ...notes].join(" "));
+    return done([`Підготовлено нагадувань: ${made}. Вони в розділі «Листи на перевірку».`, ...notes].join(" "));
   });
 }
 

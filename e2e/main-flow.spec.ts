@@ -2,14 +2,20 @@ import { expect, test } from "@playwright/test";
 
 test("a visitor gets a private sandbox with the synthetic demo and sees the funnel", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText(/^(Доброго ранку|Доброго дня|Доброго вечора|Доброї ночі), Аня$/)).toBeVisible();
-  await expect(page.getByText(/дані синтетичні/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Аутріч до блогерів" })).toBeVisible();
+  await expect(page.getByText(/блогери вигадані, листи нікому не надсилаються/)).toBeVisible();
   await expect(page.getByText("Блогерів у базі")).toBeVisible();
   await expect(page.getByText(/^частка відповідей/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Темна|Світла) тема$/ })).toBeVisible();
   await expect(page.getByRole("list").filter({ hasText: "Інтеграція вийшла" })).toBeVisible();
   const cookies = await page.context().cookies();
   expect(cookies.find((c) => c.name === "cd_ws")?.httpOnly).toBe(true);
+});
+
+test("the guide opens without a sandbox and explains the demo", async ({ page }) => {
+  await page.goto("/guide");
+  await expect(page.getByRole("heading", { name: "Collab Desk: як це працює" })).toBeVisible();
+  await expect(page.getByText(/Бренд «Тиша» вигаданий/)).toBeVisible();
 });
 
 test("crawlers and link previews get the static page, not a sandbox", async ({ request }) => {

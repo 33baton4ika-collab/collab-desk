@@ -2,12 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card } from "@/components/card";
-import { StatusBadge } from "@/components/status-badge";
+import { IdBadge } from "@/components/id-badge";
+import { CHECK_INFO } from "@/lib/messages/check-info";
+import { canChangeManually } from "@/lib/funnel/statuses";
 import { requireWorkspace } from "@/lib/current-workspace";
-import { PLATFORM_LABEL, fmtCompact, fmtDate } from "@/lib/format";
+import { fmtCompact, fmtDate } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 import { getBlogger } from "@/lib/queries/bloggers";
 import { ChannelBar } from "@/components/channel-bar";
+import { CHANNEL_LABEL } from "@/lib/contact-channels";
+import { ContactForm } from "./contact-form";
 import { GenerateButton } from "./generate-button";
 import { StatsControls } from "./stats-controls";
 import { StatusActions } from "./status-actions";
@@ -43,46 +47,55 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
   const { db, ws } = await requireWorkspace();
   const data = await getBlogger(db, ws.id, id);
   if (!data) notFound();
-  const { blogger: b, latestOk, lastFailed } = data;
+  const { blogger: b, latestOk } = data;
+  const open = !["replied", "agreed", "published", "declined", "no_response"].includes(b.status);
+  const pending = data.messages.find((m) => ["draft", "needs_review", "approved", "failed"].includes(m.status));
+  const last = data.history[0];
+  const undo = last?.fromStatus && last.toStatus === b.status && canChangeManually(last.fromStatus, last.toStatus) ? last.fromStatus : null;
+
+  // one timeline: notes, letters and stage changes, newest first
+  type Item = { at: Date; key: string; node: React.ReactNode };
+  const items: Item[] = [
+    ...data.contacts.map((c) => ({
+      at: c.at, key: `c${c.id}`,
+      node: (
+        <div className="rounded-[18px] bg-lilac/70 p-3 text-lilac-ink">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold">{CHANNEL_LABEL[c.channel]}</span>
+            <span>{fmtDate(c.at, true)}</span>
+          </div>
+          <p className="mt-1 text-sm">{c.summary}</p>
+          {c.nextStep && <p className="mt-1.5 text-xs"><span className="font-semibold">Наступний крок:</span> {c.nextStep}</p>}
+        </div>
+      ),
+    })),
+    ...data.messages.filter((m) => m.sentAt).map((m) => ({
+      at: m.sentAt!, key: `m${m.id}`,
+      node: (
+        <div className="rounded-[18px] bg-sky/70 p-3 text-sky-ink">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold">{KIND[m.kind]} надіслано</span>
+            <span>{fmtDate(m.sentAt!, true)}</span>
+          </div>
+          <p className="mt-1 text-sm">{m.subject}{m.openedAt ? " · відкрито" : ""}</p>
+        </div>
+      ),
+    })),
+    ...data.history.filter((h) => h.fromStatus).map((h) => ({
+      at: h.at, key: `h${h.id}`,
+      node: (
+        <div className="flex items-center justify-between gap-2 px-1 text-xs text-ink-2">
+          <span>Етап: <span className="font-medium text-ink">{STATUS_LABEL[h.toStatus]}</span> · {ACTOR[h.actor]}</span>
+          <span>{fmtDate(h.at, true)}</span>
+        </div>
+      ),
+    })),
+  ].sort((x, y) => y.at.getTime() - x.at.getTime());
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{b.name}</h1>
-          <p className="mt-1 text-sm text-ink-2">
-            <a href={b.profileUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline-offset-2 hover:underline">@{b.handle}</a>
-            {" · "}{PLATFORM_LABEL[b.platform]}{b.niche && ` · ${b.niche}`}
-            {b.isSynthetic && <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-xs">синтетичний</span>}
-          </p>
-        </div>
-        <StatusBadge status={b.status} />
-      </header>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card title="Змінити статус">
-          <StatusActions bloggerId={b.id} status={b.status} />
-          {b.status === "published" && <p className="text-sm text-ink-2">Інтеграція вийшла, воронку завершено.</p>}
-        </Card>
-        {!["replied", "agreed", "published", "declined", "no_response"].includes(b.status) && (
-          <Card title="Написати" subtitle="Натисніть на канал: текст згенерується й перевіриться, лишиться тільки надіслати">
-            <ChannelBar
-              blogger={{ id: b.id, platform: b.platform, profileUrl: b.profileUrl, email: b.email, contactOther: b.contactOther }}
-              message={(() => {
-                const p = data.messages.find((m) => ["draft", "needs_review", "approved", "failed"].includes(m.status));
-                return p ? { id: p.id, subject: p.subject, body: p.body, status: p.status, reasons: p.reviewReasons } : null;
-              })()}
-            />
-            {b.email && (b.status === "new" || b.status === "message_ready") && (
-              <div className="mt-3 border-t border-line pt-3">
-                <GenerateButton bloggerId={b.id} hasDraft={data.messages.some((m) => m.status === "draft" || m.status === "needs_review")} />
-              </div>
-            )}
-          </Card>
-        )}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div className="space-y-4">
+        <IdBadge b={b} subscribers={latestOk?.subscribers ?? null} avgViews={latestOk?.avgViews ?? null} />
         <Card title="Контакти">
           <dl className="space-y-2 text-sm">
             <div><dt className="text-xs text-ink-2">Email</dt><dd className="break-all">{b.email ?? "—"}</dd></div>
@@ -90,20 +103,13 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
             {b.notes && <div><dt className="text-xs text-ink-2">Нотатки</dt><dd>{b.notes}</dd></div>}
           </dl>
         </Card>
-
-        <Card title="Статистика" className="lg:col-span-2">
-          {lastFailed && (
-            <p role="status" className="mb-3 text-sm">
-              <span aria-hidden className="mr-1 text-critical">●</span>Останнє оновлення {fmtDate(lastFailed.fetchedAt)} не вдалося: {lastFailed.error}.
-              {latestOk && " Нижче попередні дані."}
-            </p>
-          )}
+        <Card title="Статистика">
           {latestOk ? (
             <>
-              <dl className="grid grid-cols-3 gap-3">
-                <div><dt className="text-xs text-ink-2">Підписники</dt><dd className="text-xl font-semibold tabular-nums">{fmtCompact(latestOk.subscribers)}</dd></div>
-                <div><dt className="text-xs text-ink-2">Сер. перегляди</dt><dd className="text-xl font-semibold tabular-nums">{fmtCompact(latestOk.avgViews)}</dd></div>
-                <div><dt className="text-xs text-ink-2">Постів на тиждень</dt><dd className="text-xl font-semibold tabular-nums">{latestOk.postsPerWeek ?? "—"}</dd></div>
+              <dl className="grid grid-cols-3 gap-2 text-sm">
+                <div><dt className="text-xs text-ink-2">Підписники</dt><dd className="font-semibold tabular-nums">{fmtCompact(latestOk.subscribers)}</dd></div>
+                <div><dt className="text-xs text-ink-2">Перегляди</dt><dd className="font-semibold tabular-nums">{fmtCompact(latestOk.avgViews)}</dd></div>
+                <div><dt className="text-xs text-ink-2">Постів/тиж.</dt><dd className="font-semibold tabular-nums">{latestOk.postsPerWeek ?? "—"}</dd></div>
               </dl>
               {latestOk.recentTitles?.length ? (
                 <p className="mt-3 text-sm"><span className="text-xs text-ink-2">Нещодавні матеріали: </span>{latestOk.recentTitles.join(" · ")}</p>
@@ -111,20 +117,48 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
               <p className="mt-2 text-xs text-ink-2">Джерело: {SOURCE[latestOk.source]}, {fmtDate(latestOk.fetchedAt)}</p>
             </>
           ) : (
-            !lastFailed && <p className="text-sm text-ink-2">Статистики ще немає.</p>
+            <p className="text-sm text-ink-2">Цифр ще немає: введіть їх нижче.</p>
           )}
           <StatsControls bloggerId={b.id} platform={b.platform} isSynthetic={b.isSynthetic} />
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card title={`Листи (${data.messages.length})`} className="lg:col-span-2">
+      <div className="space-y-4">
+        <div className={`grid gap-4 ${open ? "xl:grid-cols-2" : ""}`}>
+          <Card title="Етап розмови" subtitle="Позначайте, що сталося; помилкове натискання можна повернути">
+            <StatusActions bloggerId={b.id} status={b.status} undo={undo} />
+            {b.status === "published" && <p className="mt-2 text-sm text-ink-2">Інтеграція вийшла, воронку завершено.</p>}
+          </Card>
+          {open && (
+            <Card title="Написати" subtitle="Іконка каналу: адреса чи профіль. 💬: готовий текст. ✓: позначка, що ви написали">
+              <ChannelBar
+                blogger={{ id: b.id, platform: b.platform, profileUrl: b.profileUrl, email: b.email, contactOther: b.contactOther }}
+                message={pending ? { id: pending.id, subject: pending.subject, body: pending.body, status: pending.status, reasons: pending.reviewReasons } : null}
+              />
+              {b.email && (b.status === "new" || b.status === "message_ready") && (
+                <div className="mt-3 border-t border-line pt-3">
+                  <GenerateButton bloggerId={b.id} hasDraft={data.messages.some((m) => m.status === "draft" || m.status === "needs_review")} />
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+
+        <Card title="Журнал спілкування" subtitle="Як у CRM: після кожного контакту коротко запишіть, що вирішили, і наступний крок">
+          <ContactForm bloggerId={b.id} defaultChannel={b.email ? "email" : b.platform} />
+          <ol className="mt-4 space-y-2">
+            {items.map((i) => <li key={i.key}>{i.node}</li>)}
+            {items.length === 0 && <li className="text-sm text-ink-2">Записів ще немає.</li>}
+          </ol>
+        </Card>
+
+        <Card title={`Листи (${data.messages.length})`}>
           {data.messages.length === 0 ? (
             <p className="text-sm text-ink-2">Листів ще не було.</p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               {data.messages.map((m) => (
-                <li key={m.id} className="rounded-full border border-line p-3">
+                <li key={m.id} className="rounded-[18px] border border-line p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                     <span className="font-medium">{KIND[m.kind]} <span className="font-normal text-ink-2">· шаблон {m.variant}</span></span>
                     <span className="text-xs text-ink-2">
@@ -136,29 +170,19 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
                   </div>
                   {m.reviewReasons.length > 0 && (
                     <ul className="mt-2 space-y-0.5 text-sm">
-                      {m.reviewReasons.map((r, i) => <li key={i}><span aria-hidden className="mr-1 text-serious">▲</span>{r.message}</li>)}
+                      {m.reviewReasons.map((r, i) => (
+                        <li key={i}><span aria-hidden className="mr-1 text-serious">▲</span><span className="font-medium">{CHECK_INFO[r.check].label}:</span> {r.message}</li>
+                      ))}
                     </ul>
                   )}
                   <details className="mt-2">
                     <summary className="cursor-pointer text-sm">{m.subject}</summary>
-                    <p className="mt-2 whitespace-pre-line text-sm text-ink-2">{m.body}</p>
+                    <p className="mt-2 whitespace-pre-line rounded-[14px] bg-surface-2 p-3 text-sm text-ink-2">{m.body}</p>
                   </details>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
-
-        <Card title="Історія">
-          <ol className="space-y-2 border-l border-line pl-4 text-sm">
-            {data.history.map((h) => (
-              <li key={h.id} className="relative">
-                <span aria-hidden className="absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full bg-axis" />
-                {STATUS_LABEL[h.toStatus]}
-                <div className="text-xs text-ink-2">{fmtDate(h.at, true)} · {ACTOR[h.actor]}</div>
-              </li>
-            ))}
-          </ol>
         </Card>
       </div>
     </div>

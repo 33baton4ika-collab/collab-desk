@@ -7,7 +7,7 @@ import { BulkActions } from "./bulk-actions";
 import { MessageCard } from "./message-card";
 import { SendPanel } from "./send-panel";
 
-export const metadata = { title: "Черга схвалення · Collab Desk" };
+export const metadata = { title: "Листи на перевірку · Collab Desk" };
 // generating 5 drafts makes up to 10 AI calls
 export const maxDuration = 60;
 
@@ -15,10 +15,11 @@ export default function QueuePage() {
   return (
     <main className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Черга схвалення</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Листи на перевірку</h1>
         <p className="max-w-2xl text-sm text-ink-2">
-          Жоден лист не надсилається без схвалення людиною. Кожен лист проходить п’ять автоматичних перевірок і другий прохід ШІ,
-          який шукає вигадані факти про блогера. Листи з зауваженнями чекають ручної перевірки і не потрапляють у масове схвалення.
+          Сюди потрапляє кожен лист, який написав ШІ. Блогеру він піде тільки після того, як людина його прочитає й натисне «Схвалити».
+          Перед цим програма сама перевіряє лист: чи те ім’я, чи та тема, чи немає заборонених слів і вигаданих фактів. Якщо щось не так,
+          лист стоїть угорі з поясненням і не схвалюється кнопкою «Схвалити всі».
         </p>
       </header>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-[24px] bg-surface/60" />}>

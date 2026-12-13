@@ -1,10 +1,10 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 
-export function Card({ title, subtitle, action, children, className = "" }: {
-  title?: React.ReactNode; subtitle?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string;
+export function Card({ id, title, subtitle, action, children, className = "" }: {
+  id?: string; title?: React.ReactNode; subtitle?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string;
 }) {
   return (
-    <section className={`card-shadow rounded-[26px] bg-surface p-5 ${className}`}>
+    <section id={id} className={`card-shadow scroll-mt-6 rounded-[26px] bg-surface p-5 ${className}`}>
       {(title || action) && (
         <header className="mb-4 flex items-start justify-between gap-3">
           <div>

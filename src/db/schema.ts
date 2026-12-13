@@ -162,6 +162,25 @@ export const bloggerStats = pgTable(
   (t) => [index("blogger_stats_blogger_idx").on(t.bloggerId, t.fetchedAt)],
 );
 
+/** CRM-style log: what was said after each contact with a blogger, and the agreed next step. */
+export const CONTACT_CHANNELS = ["email", "telegram", "instagram", "tiktok", "youtube", "call", "meeting", "other"] as const;
+export const contactChannel = pgEnum("contact_channel", CONTACT_CHANNELS);
+
+export const contactLog = pgTable(
+  "contact_log",
+  {
+    id: id(),
+    bloggerId: uuid("blogger_id")
+      .notNull()
+      .references(() => bloggers.id, { onDelete: "cascade" }),
+    channel: contactChannel("channel").notNull(),
+    summary: text("summary").notNull(),
+    nextStep: text("next_step"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("contact_log_blogger_idx").on(t.bloggerId, t.at)],
+);
+
 export const statusHistory = pgTable(
   "status_history",
   {

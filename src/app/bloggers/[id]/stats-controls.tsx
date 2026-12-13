@@ -27,21 +27,20 @@ export function StatsControls({ bloggerId, platform, isSynthetic }: { bloggerId:
   );
   return (
     <div className="mt-4 space-y-3 border-t border-line pt-3">
-      {automatic && (
+      {automatic && !isSynthetic && (
         <div className="space-y-1">
           <form action={refresh}>
             <input type="hidden" name="bloggerId" value={bloggerId} />
-            <button disabled={refreshing || isSynthetic} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-40">
+            <button disabled={refreshing} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-40">
               {refreshing ? "Оновлюю…" : platform === "youtube" ? "Оновити з YouTube API" : "Оновити з t.me"}
             </button>
           </form>
-          {isSynthetic && <p className="text-xs text-ink-2">Синтетичний профіль: такого каналу не існує. Імпортуйте справжній канал, щоб спробувати оновлення.</p>}
           <Msg s={refreshState} />
         </div>
       )}
-      {automatic ? (
+      {automatic || isSynthetic ? (
         <details>
-          <summary className="cursor-pointer text-xs text-ink-2">Ввести цифри вручну</summary>
+          <summary className="cursor-pointer text-xs text-ink-2">Змінити цифри вручну</summary>
           <div className="mt-2 space-y-1">{form}<Msg s={manualState} /></div>
         </details>
       ) : (

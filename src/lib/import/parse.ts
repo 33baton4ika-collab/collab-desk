@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 
 /** Canonical import columns. Spreadsheets in the wild use many names for each. */
-export const FIELDS = ["name", "handle", "platform", "profile_url", "niche", "contact", "email", "notes"] as const;
+export const FIELDS = ["name", "handle", "platform", "profile_url", "niche", "contact", "email", "subscribers", "notes"] as const;
 export type Field = (typeof FIELDS)[number];
 export type RawRow = Partial<Record<Field, string>>;
 
@@ -11,8 +11,9 @@ const ALIASES: Record<Field, string[]> = {
   platform: ["platform", "платформа", "соцмережа", "соцсеть", "network"],
   profile_url: ["profile_url", "profile", "url", "link", "profile link", "посилання", "ссылка", "посилання на профіль", "ссылка на профиль", "профіль", "профиль"],
   niche: ["niche", "topic", "category", "ніша", "ниша", "тематика", "категорія", "категория"],
-  contact: ["contact", "контакт", "contacts", "контакти", "контакты", "email або контакт", "email или контакт"],
+  contact: ["contact", "other contact", "інший контакт", "другой контакт", "контакт", "contacts", "контакти", "контакты", "email або контакт", "email или контакт"],
   email: ["email", "e-mail", "mail", "пошта", "почта", "емейл", "имейл"],
+  subscribers: ["subscribers", "followers", "підписники", "підписників", "подписчики", "аудиторія", "аудитория", "фоловери", "фолловеры"],
   notes: ["notes", "note", "comment", "comments", "нотатки", "заметки", "коментар", "комментарий", "примітки"],
 };
 

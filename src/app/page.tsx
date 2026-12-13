@@ -1,15 +1,16 @@
-import { Bell, CheckCheck, ChevronRight, Handshake, MessageCircleReply, Search, Sparkles, Video } from "lucide-react";
+import { BookOpen, CheckCheck, ChevronRight, Handshake, MessageCircleReply, Search, Sparkles, Video } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar, Card, Chip, Delta, Stat, Tile, Trend } from "@/components/card";
 import { ChannelBar } from "@/components/channel-bar";
+import { Notifications, type Notice } from "@/components/notifications";
+import { CHECK_INFO } from "@/lib/messages/check-info";
 import { Pipeline } from "@/components/pipeline";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 import { PLATFORM_LABEL, fmtDate, fmtInt, fmtPct } from "@/lib/format";
 import { getDashboard } from "@/lib/queries/dashboard";
 import { nicheLabel } from "@/lib/messages/render";
-import { zonedParts } from "@/lib/time";
 import { FollowupButton } from "./followup-button";
 
 export const metadata = { title: "Дашборд · Collab Desk" };
@@ -17,14 +18,10 @@ export const metadata = { title: "Дашборд · Collab Desk" };
 export const maxDuration = 60;
 
 const ACTOR = { user: "вручну", system: "автоматично", webhook: "вебхук", bot: "бот" } as const;
-const CHECK_LABEL = {
-  name_match: "чуже ім’я", niche_match: "не та ніша", placeholders: "плейсхолдер", length: "довжина", stoplist: "стоп-слова", ai_factcheck: "вигаданий факт",
-} as const;
 
 export default function DashboardPage() {
   return (
     <main>
-      <h1 className="sr-only">Дашборд</h1>
       <Suspense fallback={<DashboardSkeleton />}>
         <Dashboard />
       </Suspense>
@@ -42,9 +39,17 @@ function DashboardSkeleton() {
   );
 }
 
-function greeting(tz: string) {
-  const h = zonedParts(new Date(), tz).hour;
-  return h < 5 ? "Доброї ночі" : h < 12 ? "Доброго ранку" : h < 18 ? "Доброго дня" : "Доброго вечора";
+type Dash = Awaited<ReturnType<typeof getDashboard>>;
+
+/** What the bell lists: things that wait for a person, newest replies, broken stats. */
+function notices(d: Dash): Notice[] {
+  const out: Notice[] = [];
+  if (d.queue.needsReview) out.push({ tone: "alert", href: "/queue", text: `${d.queue.needsReview} ${plural(d.queue.needsReview, "лист має", "листи мають", "листів мають")} зауваження перевірок`, sub: "Виправте або відхиліть перед відправкою" });
+  if (d.queue.drafts) out.push({ tone: "info", href: "/queue", text: `${d.queue.drafts} ${plural(d.queue.drafts, "лист чекає", "листи чекають", "листів чекають")} схвалення`, sub: "Перевірки пройдено, потрібне ваше «Схвалити»" });
+  if (d.followups.length) out.push({ tone: "info", href: "/#followups", text: `${d.followups.length} ${plural(d.followups.length, "блогеру", "блогерам", "блогерам")} пора нагадати`, sub: "Не відповіли 5 днів після листа" });
+  for (const r of d.recent.filter((x) => x.toStatus === "replied").slice(0, 3)) out.push({ tone: "info", href: `/bloggers/${r.bloggerId}`, text: `${r.name} відповідає`, sub: fmtDate(r.at, true) });
+  for (const f of d.failedStats.slice(0, 2)) out.push({ tone: "alert", href: `/bloggers/${f.bloggerId}`, text: `Не оновилась статистика: ${f.name}` });
+  return out;
 }
 
 async function Dashboard() {
@@ -57,21 +62,20 @@ async function Dashboard() {
       {/* header */}
       <div className="flex flex-wrap items-center gap-2.5 pt-1">
         <div className="mr-auto">
-          <p className="text-2xl font-semibold tracking-tight md:text-[2rem]">{greeting(ws.settings.timezone)}, Аня</p>
-          <p className="text-sm text-ink-2">{fmtDate(new Date())} · демо-пісочниця, дані синтетичні</p>
+          <h1 className="text-2xl font-semibold tracking-tight md:text-[2rem]">Аутріч до блогерів</h1>
+          <p className="text-sm text-ink-2">
+            {fmtDate(new Date())} · демо: блогери вигадані, листи нікому не надсилаються ·{" "}
+            <Link href="/guide" className="font-medium text-ink underline underline-offset-2">як це працює</Link>
+          </p>
         </div>
         <form action="/bloggers" className="flex h-11 w-full items-center gap-2 rounded-full bg-surface px-4 sm:w-64">
           <Search aria-hidden size={16} className="text-ink-2" />
           <input name="q" type="search" placeholder="Пошук блогера" aria-label="Пошук блогера" className="w-full bg-transparent text-sm outline-none placeholder:text-ink-2" />
         </form>
-        <Link href="/queue" aria-label={`Черга схвалення: ${waiting}`} className="relative grid size-11 place-items-center rounded-full bg-surface">
-          <Bell aria-hidden size={18} />
-          {d.queue.needsReview > 0 && <span aria-hidden className="absolute right-3 top-3 size-2 rounded-full bg-critical" />}
+        <Notifications items={notices(d)} />
+        <Link href="/guide" className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-surface">
+          <BookOpen aria-hidden size={16} /> Інструкція
         </Link>
-        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-surface pl-1.5 pr-4 text-sm font-medium">
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-cream text-[11px] font-semibold text-cream-ink">АМ</span>
-          Аня
-        </span>
       </div>
 
       {/* headline: trend card + pastel tiles */}
@@ -109,7 +113,7 @@ async function Dashboard() {
 
       {/* bottom row */}
       <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card title="Кому пора нагадати" subtitle="Натисніть на канал — нагадування згенерується, лишиться надіслати" action={<Link href="/bloggers?status=sent" className="inline-flex items-center text-xs text-ink-2 hover:text-ink">Усі <ChevronRight aria-hidden size={14} /></Link>}>
+        <Card id="followups" title="Кому пора нагадати" subtitle="Натисніть на канал — нагадування згенерується, лишиться надіслати" action={<Link href="/bloggers?status=sent" className="inline-flex items-center text-xs text-ink-2 hover:text-ink">Усі <ChevronRight aria-hidden size={14} /></Link>}>
           {d.followups.length === 0 ? (
             <p className="text-sm text-ink-2">На сьогодні нагадувань немає.</p>
           ) : (
@@ -145,13 +149,13 @@ async function Dashboard() {
             <div className="relative">
               <Sparkles aria-hidden size={18} className="mb-3 opacity-80" />
               <p className="text-xl font-semibold leading-snug tracking-tight">
-                {waiting > 0 ? <>{waiting} {plural(waiting, "лист", "листи", "листів")}{" "}<span className="rounded-full border border-current px-2.5 py-0.5">чекають</span> на вас</> : <>Черга <span className="rounded-full border border-current px-2.5 py-0.5">порожня</span></>}
+                {waiting > 0 ? <>{waiting} {plural(waiting, "лист", "листи", "листів")}{" "}<span className="rounded-full border border-current px-2.5 py-0.5">чекають</span> перевірки</> : <>Усі листи <span className="rounded-full border border-current px-2.5 py-0.5">перевірені</span></>}
               </p>
               <p className="mt-2 max-w-64 text-xs opacity-70">
-                {d.queue.needsReview > 0 ? `У ${d.queue.needsReview} перевірки знайшли зауваження: перегляньте перед відправкою.` : "Жоден лист не піде без вашого схвалення."}
+                {d.queue.needsReview > 0 ? `ШІ написав листи, програма їх перевірила. У ${d.queue.needsReview} знайшлися зауваження. Жоден лист не піде блогеру без вашого «Схвалити».` : "Жоден лист не піде блогеру без вашого «Схвалити»."}
               </p>
               <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-sky px-4 py-2 text-sm font-medium text-sky-ink transition-transform group-hover:translate-x-0.5 dark:bg-surface dark:text-ink">
-                <CheckCheck aria-hidden size={16} /> До черги
+                <CheckCheck aria-hidden size={16} /> Перевірити листи
               </span>
             </div>
           </Link>
@@ -176,7 +180,7 @@ async function Dashboard() {
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {m.reasons.slice(0, 2).map((r, i) => (
-                      <Chip key={i} tone="accent">⚑ {CHECK_LABEL[r.check]}</Chip>
+                      <Chip key={i} tone="accent"><span title={CHECK_INFO[r.check].explain}>⚑ {CHECK_INFO[r.check].label}</span></Chip>
                     ))}
                   </div>
                 </li>

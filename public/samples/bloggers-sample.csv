@@ -1,23 +1,23 @@
-Ім'я,Нік,Платформа,Посилання,Ніша,Email або контакт,Нотатки,Відповідальний
-Олена Тестова,@cd_demo_olena_cooks,Telegram,https://t.me/cd_demo_olena_cooks,food,olena.cooks@example.com,Синтетичний приклад,Аня
-Максим Вигаданий,@cd_demo_max_tech,YouTube,https://www.youtube.com/@cd_demo_max_tech,tech,max.tech@example.com,,Аня
-Ірина Прикладна,cd_demo_iryna.beauty,Instagram,https://instagram.com/cd_demo_iryna.beauty/,beauty,iryna@example.com,Цифри вводяться вручну,Аня
-Тарас Демо,@cd_demo_taras_fit,TikTok,https://www.tiktok.com/@cd_demo_taras_fit,fitness,taras.fit@example.com,,
-Софія Умовна,@cd_demo_sofia_travel,Телеграм,t.me/s/cd_demo_sofia_travel,travel,@cd_demo_sofia_manager,Контакт через менеджера,
-Андрій Пробний,@cd_demo_andriy_money,YouTube,https://m.youtube.com/@cd_demo_andriy_money?si=xyz,finance,andriy@example.com,,
-Марта Зразкова,@cd_demo_marta_books,Telegram,https://telegram.me/cd_demo_marta_books,books,marta.books@example.com,,
-Олена Тестова (дубль),@cd_demo_olena_cooks,Telegram,https://www.t.me/CD_DEMO_OLENA_COOKS/?utm_source=sheet,food,olena.cooks@example.com,Той самий канал іншим посиланням,
-Дмитро Тестовий,@cd_demo_dmytro_games,YouTube,https://youtube.com/@cd_demo_dmytro_games/videos,gaming,dmytro@example.com,,
-Без Посилання,@cd_demo_no_link,Telegram,,food,nolink@example.com,Помилка: немає посилання,
-Наталія Вигадана,@cd_demo_natalia_mom,Instagram,instagram.com/cd_demo_natalia_mom,parenting,natalia@example,Помилка: неправильний email,
-Пост Замість Профілю,@cd_demo_post,Instagram,https://www.instagram.com/p/Cx12345/,beauty,post@example.com,Помилка: посилання на пост,
-,@cd_demo_noname_eco,Telegram,https://t.me/cd_demo_noname_eco,ecology,eco@example.com,Попередження: немає імені,
-Віктор Умовний,@cd_demo_viktor_auto,YouTube,https://www.youtube.com/@cd_demo_viktor_auto,auto,viktor@example.com,,
-Юлія Пробна,@cd_demo_yulia_style,TikTok,tiktok.com/@cd_demo_yulia_style,fashion,yulia@example.com,,
-Ігор Демонстраційний,@cd_demo_igor_dev,Telegram,https://t.me/cd_demo_igor_dev,tech,,Попередження: немає контакту,
-Ірина (другий акаунт),@cd_demo_iryna.beauty,Instagram,https://www.instagram.com/cd_demo_iryna.beauty/reels/,beauty,iryna@example.com,Дубль за ніком і посиланням,
-Оксана Зразкова,@cd_demo_oksana_home,Instagram,https://instagram.com/cd_demo_oksana_home,home,oksana@example.com,,
-Богдан Вигаданий,@cd_demo_bohdan_music,Фейсбук,https://facebook.com/cd_demo_bohdan_music,music,bohdan@example.com,Помилка: непідтримувана платформа,
-Леся Тестова,@cd_demo_lesia_lang,YouTube,https://youtube.com/c/cd_demo_lesia_lang,education,lesia@example.com,,
-Роман Прикладний,@cd_demo_roman_film,Telegram,https://t.me/cd_demo_roman_film,cinema,roman@example.com,,
-Галина Умовна,@cd_demo_halyna_garden,TikTok,https://www.tiktok.com/@cd_demo_halyna_garden?lang=uk,home,halyna@example.com,,
+Ім'я,Нік,Платформа,Посилання,Ніша,Email або контакт,Підписники,Нотатки,Відповідальний
+Олена Тестова,@cd_demo_olena_cooks,Telegram,https://t.me/cd_demo_olena_cooks,food,olena.cooks@example.com,"12,4 тис",Синтетичний приклад,Марта
+Максим Вигаданий,@cd_demo_max_tech,YouTube,https://www.youtube.com/@cd_demo_max_tech,tech,max.tech@example.com,86 тис,,Марта
+Ірина Прикладна,cd_demo_iryna.beauty,Instagram,https://instagram.com/cd_demo_iryna.beauty/,beauty,iryna@example.com,5 300,Цифри вводяться вручну,Марта
+Тарас Демо,@cd_demo_taras_fit,TikTok,https://www.tiktok.com/@cd_demo_taras_fit,fitness,taras.fit@example.com,"1,2 млн",,
+Софія Умовна,@cd_demo_sofia_travel,Телеграм,t.me/s/cd_demo_sofia_travel,travel,@cd_demo_sofia_manager,34K,Контакт через менеджера,
+Андрій Пробний,@cd_demo_andriy_money,YouTube,https://m.youtube.com/@cd_demo_andriy_money?si=xyz,finance,andriy@example.com,9 800,,
+Марта Зразкова,@cd_demo_marta_books,Telegram,https://telegram.me/cd_demo_marta_books,books,marta.books@example.com,220 тис,,
+Олена Тестова (дубль),@cd_demo_olena_cooks,Telegram,https://www.t.me/CD_DEMO_OLENA_COOKS/?utm_source=sheet,food,olena.cooks@example.com,47 тис,Той самий канал іншим посиланням,
+Дмитро Тестовий,@cd_demo_dmytro_games,YouTube,https://youtube.com/@cd_demo_dmytro_games/videos,gaming,dmytro@example.com,15K,,
+Без Посилання,@cd_demo_no_link,Telegram,,food,nolink@example.com,"3,1 тис",Помилка: немає посилання,
+Наталія Вигадана,@cd_demo_natalia_mom,Instagram,instagram.com/cd_demo_natalia_mom,parenting,natalia@example,68 тис,Помилка: неправильний email,
+Пост Замість Профілю,@cd_demo_post,Instagram,https://www.instagram.com/p/Cx12345/,beauty,post@example.com,410 тис,Помилка: посилання на пост,
+,@cd_demo_noname_eco,Telegram,https://t.me/cd_demo_noname_eco,ecology,eco@example.com,"2,5 тис",Попередження: немає імені,
+Віктор Умовний,@cd_demo_viktor_auto,YouTube,https://www.youtube.com/@cd_demo_viktor_auto,auto,viktor@example.com,19 тис,,
+Юлія Пробна,@cd_demo_yulia_style,TikTok,tiktok.com/@cd_demo_yulia_style,fashion,yulia@example.com,7 700,,
+Ігор Демонстраційний,@cd_demo_igor_dev,Telegram,https://t.me/cd_demo_igor_dev,tech,,150K,Попередження: немає контакту,
+Ірина (другий акаунт),@cd_demo_iryna.beauty,Instagram,https://www.instagram.com/cd_demo_iryna.beauty/reels/,beauty,iryna@example.com,31 тис,Дубль за ніком і посиланням,
+Оксана Зразкова,@cd_demo_oksana_home,Instagram,https://instagram.com/cd_demo_oksana_home,home,oksana@example.com,8 тис,,
+Богдан Вигаданий,@cd_demo_bohdan_music,Фейсбук,https://facebook.com/cd_demo_bohdan_music,music,bohdan@example.com,56 тис,Помилка: непідтримувана платформа,
+Леся Тестова,@cd_demo_lesia_lang,YouTube,https://youtube.com/c/cd_demo_lesia_lang,education,lesia@example.com,11K,,
+Роман Прикладний,@cd_demo_roman_film,Telegram,https://t.me/cd_demo_roman_film,cinema,roman@example.com,620 тис,,
+Галина Умовна,@cd_demo_halyna_garden,TikTok,https://www.tiktok.com/@cd_demo_halyna_garden?lang=uk,home,halyna@example.com,4 400,,

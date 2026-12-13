@@ -76,7 +76,15 @@ describe("demo generator", () => {
     expect(review.some((m) => m.body.includes("{name_short}"))).toBe(true);
     expect(data.messages.filter((m) => m.status === "draft")).toHaveLength(10);
     expect(data.followups.length).toBeGreaterThanOrEqual(3);
-    expect(data.stats.filter((s) => s.status === "failed")).toHaveLength(3);
+    // every demo blogger has numbers: no "could not refresh" noise in the demo
+    expect(data.stats.filter((s) => s.status === "failed")).toHaveLength(0);
+    expect(new Set(data.stats.map((s) => s.bloggerId)).size).toBe(data.bloggers.length);
+  });
+
+  it("adds CRM notes only after a reply, without changing anything else", () => {
+    const replied = new Set(data.history.filter((h) => h.toStatus === "replied").map((h) => h.bloggerId));
+    expect(data.contacts.length).toBeGreaterThan(20);
+    for (const c of data.contacts) expect(replied.has(c.bloggerId)).toBe(true);
   });
 
   it("stoplist phrases planted in a draft are actually in the demo stoplist", () => {

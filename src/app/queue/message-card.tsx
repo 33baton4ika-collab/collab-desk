@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ChannelBar } from "@/components/channel-bar";
+import { CHECK_INFO } from "@/lib/messages/check-info";
 import type { Platform, ReviewReason } from "@/db/schema";
 import { approveAction, editAction, rejectAction, type ActionState } from "./actions";
 
@@ -55,7 +56,11 @@ export function MessageCard({ m }: { m: QueueItem }) {
       {m.reviewReasons.length > 0 && (
         <ul className="space-y-1 rounded-full border border-line bg-page p-3 text-sm" aria-label="Чому лист на ручній перевірці">
           {m.reviewReasons.map((r, i) => (
-            <li key={i}><span aria-hidden className="mr-1.5 text-serious">▲</span>{r.message}</li>
+            <li key={i}>
+              <span aria-hidden className="mr-1.5 text-serious">▲</span>
+              <span className="font-medium">{CHECK_INFO[r.check].label}:</span> {r.message}
+              <span className="block pl-5 text-xs text-ink-2">{CHECK_INFO[r.check].explain}</span>
+            </li>
           ))}
         </ul>
       )}

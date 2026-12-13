@@ -1,6 +1,9 @@
 /** Text material for the synthetic demo. Everything here is invented. */
 
-export const DEMO_BRAND = "«Тиша» (вигаданий демо-бренд)";
+/** Invented brand of the demo; the guide page says it is invented, the letters do not. */
+export const DEMO_BRAND = "«Тиша»";
+/** Invented sender of the demo letters (not a first name of any demo blogger, so the name check stays quiet). */
+export const DEMO_SENDER = "Ліна";
 
 export const FIRST_NAMES = [
   ["Олена", "olena"], ["Ірина", "iryna"], ["Марта", "marta"], ["Софія", "sofia"], ["Наталія", "natalia"],
@@ -51,14 +54,15 @@ export const TEMPLATES = [
     kind: "initial", variant: "A", name: "Перше повідомлення — A (коротке, про бренд)",
     subject: "Колаборація з {brand}",
     body:
-      "Вітаю, {name}!\n\nМене звати Аня, я відповідаю за партнерства в {brand}. {personal}\n\n" +
-      "Ми шукаємо авторів у ніші «{niche}» для спільної інтеграції. Чи цікаво вам обговорити формат і бюджет?\n\nГарного дня!",
+      "Вітаю, {name}!\n\nМене звати Ліна, я відповідаю за партнерства в {brand}. {personal}\n\n" +
+      "Ми шукаємо авторів у ніші «{niche}» для спільної інтеграції: один матеріал у вашому форматі, без жорсткого сценарію з нашого боку. " +
+      "Чи цікаво вам обговорити формат і бюджет?\n\nГарного дня!",
   },
   {
     kind: "initial", variant: "B", name: "Перше повідомлення — B (з конкретною пропозицією)",
     subject: "{name}, ідея для спільного матеріалу",
     body:
-      "Вітаю, {name}!\n\n{personal}\n\nЯ Аня з {brand}. Маємо конкретну ідею: один матеріал у вашому форматі, " +
+      "Вітаю, {name}!\n\n{personal}\n\nЯ Ліна з {brand}. Маємо конкретну ідею: один матеріал у вашому форматі, " +
       "фіксований гонорар і повна свобода подачі. Ніша «{niche}» нам дуже близька.\n\n" +
       "Можу надіслати бриф одним повідомленням: зручно?",
   },

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "@/db/client";
-import { PLATFORMS, bloggerStats, bloggerStatus, bloggers, messages, statusHistory } from "@/db/schema";
+import { PLATFORMS, bloggerStats, bloggerStatus, bloggers, contactLog, messages, statusHistory } from "@/db/schema";
 
 export const PAGE_SIZE = 50;
 
@@ -70,10 +70,11 @@ export async function getBlogger(db: DB, workspaceId: string, id: string) {
   if (!UUID_RE.test(id)) return null;
   const [b] = await db.select().from(bloggers).where(and(eq(bloggers.id, id), eq(bloggers.workspaceId, workspaceId))).limit(1);
   if (!b) return null;
-  const [stats, msgs, history] = await Promise.all([
+  const [stats, msgs, history, contacts] = await Promise.all([
     db.select().from(bloggerStats).where(eq(bloggerStats.bloggerId, id)).orderBy(desc(bloggerStats.fetchedAt)).limit(10),
     db.select().from(messages).where(eq(messages.bloggerId, id)).orderBy(desc(messages.createdAt)),
-    db.select().from(statusHistory).where(eq(statusHistory.bloggerId, id)).orderBy(desc(statusHistory.at)),
+    db.select().from(statusHistory).where(eq(statusHistory.bloggerId, id)).orderBy(desc(statusHistory.at), desc(statusHistory.id)),
+    db.select().from(contactLog).where(eq(contactLog.bloggerId, id)).orderBy(desc(contactLog.at)),
   ]);
   return {
     blogger: b,
@@ -81,5 +82,6 @@ export async function getBlogger(db: DB, workspaceId: string, id: string) {
     lastFailed: stats[0]?.status === "failed" ? stats[0] : null,
     messages: msgs,
     history,
+    contacts,
   };
 }

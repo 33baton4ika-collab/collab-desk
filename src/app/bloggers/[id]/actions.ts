@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { bloggerStatus, bloggers } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
+import { CONTACT_CHANNELS, bloggerStatus, bloggers, contactLog } from "@/db/schema";
 import { requireWorkspace } from "@/lib/current-workspace";
-import { changeStatus } from "@/lib/funnel/change-status";
+import { changeStatus, undoLastStatus } from "@/lib/funnel/change-status";
 
 export type StatusActionState = { error: string | null };
 
@@ -30,6 +30,22 @@ export async function changeStatusAction(_prev: StatusActionState, form: FormDat
     unstable_rethrow(e);
     console.error("[status] change failed", e);
     return { error: "Не вдалося змінити статус. Спробуйте ще раз." };
+  }
+}
+
+export async function undoStatusAction(_prev: StatusActionState, form: FormData): Promise<StatusActionState> {
+  const bloggerId = String(form.get("bloggerId") ?? "");
+  try {
+    const { db, ws } = await requireWorkspace();
+    const r = await undoLastStatus(db, ws.id, bloggerId);
+    if (!r.ok) return { error: r.error };
+    revalidatePath(`/bloggers/${bloggerId}`);
+    revalidatePath("/");
+    return { error: null };
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[status] undo failed", e);
+    return { error: "Не вдалося скасувати. Спробуйте ще раз." };
   }
 }
 
@@ -68,5 +84,30 @@ export async function manualStatsAction(_prev: StatsActionState, form: FormData)
     unstable_rethrow(e);
     console.error("[stats] manual save failed", e);
     return { error: "Не вдалося зберегти. Спробуйте ще раз.", info: null };
+  }
+}
+
+export type ContactState = { error: string | null; ok: number };
+
+/** A line in the CRM log after a call, a DM or a meeting. */
+export async function addContactAction(prev: ContactState, form: FormData): Promise<ContactState> {
+  const bloggerId = String(form.get("bloggerId") ?? "");
+  const channel = String(form.get("channel") ?? "");
+  const summary = String(form.get("summary") ?? "").trim();
+  const nextStep = String(form.get("nextStep") ?? "").trim();
+  if (!(CONTACT_CHANNELS as readonly string[]).includes(channel)) return { ...prev, error: "Оберіть канал" };
+  if (summary.length < 3) return { ...prev, error: "Напишіть, про що говорили" };
+  if (summary.length > 1000 || nextStep.length > 300) return { ...prev, error: "Задовгий текст: до 1000 символів, наступний крок до 300" };
+  try {
+    const { db, ws } = await requireWorkspace();
+    const [b] = await db.select({ id: bloggers.id }).from(bloggers).where(and(eq(bloggers.id, bloggerId), eq(bloggers.workspaceId, ws.id))).limit(1);
+    if (!b) return { ...prev, error: "Блогера не знайдено" };
+    await db.insert(contactLog).values({ bloggerId, channel: channel as (typeof CONTACT_CHANNELS)[number], summary, nextStep: nextStep || null });
+    revalidatePath(`/bloggers/${bloggerId}`);
+    return { error: null, ok: prev.ok + 1 };
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[contact] add failed", e);
+    return { ...prev, error: "Не вдалося зберегти. Спробуйте ще раз." };
   }
 }

@@ -29,6 +29,13 @@
       "when": 1797115883095,
       "tag": "0003_message_send_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797184414687,
+      "tag": "0004_contact_log",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import type {
   Platform,
   ReviewReason,
   bloggerStats,
+  contactLog,
   bloggers,
   emailEvents,
   followupTasks,
@@ -62,6 +63,7 @@ export type DemoData = {
   checks: Ins<typeof messageChecks>[];
   events: Ins<typeof emailEvents>[];
   followups: Ins<typeof followupTasks>[];
+  contacts: Ins<typeof contactLog>[];
 };
 
 const CONTACTED = 170;
@@ -110,7 +112,7 @@ export const DEMO_SEED = 1;
 
 export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: number; now: Date; workspaceId: string }): DemoData {
   const rng = new Rng(seed);
-  const out: DemoData = { templates: [], bloggers: [], stats: [], history: [], messages: [], checks: [], events: [], followups: [] };
+  const out: DemoData = { templates: [], bloggers: [], stats: [], history: [], messages: [], checks: [], events: [], followups: [], contacts: [] };
 
   const tpl = TEMPLATES.map((t) => ({ ...t, id: rng.uuid() }));
   out.templates = tpl.map((t) => ({
@@ -286,15 +288,7 @@ export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: nu
     blogger.status = prev!;
     blogger.updatedAt = history[history.length - 1].at;
   }
-  // three automatic refreshes failed this week: feeds the "stats not updated" alert
-  const scraped = out.stats.filter((st) => st.source !== "manual");
-  for (const st of [scraped[5], scraped[40], scraped[80]]) {
-    out.stats.push({
-      id: rng.uuid(), bloggerId: st.bloggerId, source: st.source, status: "failed",
-      error: st.source === "telegram_scrape" ? "не вдалося розпізнати кількість підписників на t.me/s" : "YouTube API: канал не знайдено",
-      fetchedAt: addDays(now, -1),
-    });
-  }
+  out.contacts = contactNotes(out, seed);
   return out;
 }
 
@@ -374,6 +368,45 @@ function draftMessage(o: {
  * outcomes: the planted patterns (and the tests that check them) would hold on one day and not
  * on the next. Whole-week shifts keep weekdays, outcomes and all relative timings identical.
  */
+const NOTES = {
+  replied: [
+    ["email", "Відповіла на лист: цікаво, просить бриф і орієнтовний бюджет.", "Надіслати бриф до п’ятниці"],
+    ["telegram", "Написав у Telegram: готовий обговорити, питає про дедлайн.", "Узгодити дати"],
+    ["email", "Відповідь від менеджера блогера: працюють тільки з фіксованим гонораром.", "Порахувати бюджет"],
+    ["call", "Короткий дзвінок: подобається продукт, хоче спершу спробувати.", "Відправити зразок"],
+  ],
+  agreed: [
+    ["meeting", "Узгодили формат: одна інтеграція у відео, 60–90 секунд, без сценарію з нашого боку.", "Підписати договір"],
+    ["email", "Погодили гонорар і дату виходу, договір надіслано.", "Чекати підписаний договір"],
+    ["telegram", "Домовились про сторіс-серію з трьох частин.", "Передати промокод"],
+  ],
+  published: [
+    ["email", "Інтеграція вийшла, посилання збережено. Перші дні: охоплення в нормі.", "Зібрати статистику через тиждень"],
+    ["telegram", "Пост опубліковано, блогер скинув скрін охоплень.", "Оплатити рахунок"],
+  ],
+  declined: [
+    ["email", "Ввічлива відмова: зараз не беруть рекламу в цій категорії.", null],
+    ["telegram", "Відмовився: календар зайнятий до весни.", "Повернутися навесні"],
+  ],
+} as const;
+
+/**
+ * CRM-style notes for bloggers past "replied". A separate random stream, so adding notes
+ * never changes the people, letters or outcomes generated above.
+ */
+function contactNotes(d: DemoData, seed: number): DemoData["contacts"] {
+  const rng = new Rng(seed + 7919);
+  const out: DemoData["contacts"] = [];
+  for (const h of d.history) {
+    const pool = NOTES[h.toStatus as keyof typeof NOTES];
+    if (!pool || h.fromStatus === null) continue;
+    if (h.toStatus === "declined" && h.fromStatus !== "replied" && h.fromStatus !== "agreed") continue;
+    const [channel, summary, nextStep] = pool[rng.int(0, pool.length - 1)];
+    out.push({ id: rng.uuid(), bloggerId: h.bloggerId, channel, summary, nextStep, at: new Date((h.at as Date).getTime() + 20 * 60_000) });
+  }
+  return out;
+}
+
 export const DEMO_ANCHOR = new Date("2026-12-12T10:00:00Z");
 const WEEK_MS = 7 * 86_400_000;
 
@@ -396,6 +429,7 @@ export function shiftDemo(d: DemoData, ms: number): DemoData {
     checks: d.checks.map((x) => ({ ...x, at: t(x.at) })),
     events: d.events.map((x) => ({ ...x, at: t(x.at) })),
     followups: d.followups.map((x) => ({ ...x, createdAt: t(x.createdAt), dueDate: day(x.dueDate) })),
+    contacts: d.contacts.map((x) => ({ ...x, at: t(x.at) })),
   };
 }
 

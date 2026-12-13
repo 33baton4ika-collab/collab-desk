@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DB } from "@/db/client";
-import { bloggers, importBatches, statusHistory, type ImportRowError } from "@/db/schema";
+import { bloggerStats, bloggers, importBatches, statusHistory, type ImportRowError } from "@/db/schema";
 import { dedupe } from "./dedupe";
 import type { ParsedTable } from "./parse";
 import { validateRow, type Contact } from "./validate";
@@ -91,6 +91,13 @@ export async function importTable(
         // a concurrent import may have inserted the same blogger a moment ago
         .onConflictDoNothing()
         .returning({ id: bloggers.id, profileUrlNorm: bloggers.profileUrlNorm });
+      // follower counts from the sheet become the first (manual) stats record
+      const subs = new Map(unique.map((c) => [c.profileUrlNorm, c.subscribers]));
+      const stats = inserted.flatMap((b) => {
+        const n = subs.get(b.profileUrlNorm);
+        return n != null ? [{ bloggerId: b.id, source: "manual" as const, status: "ok" as const, subscribers: n }] : [];
+      });
+      if (stats.length) await tx.insert(bloggerStats).values(stats);
 
       report.created = inserted.length;
       if (inserted.length < unique.length) {

@@ -34,6 +34,10 @@
   --cream-ink: #4f3a07;
   --sky: #e1edfb;
   --sky-ink: #0c2d55;
+  --rose: #f7dde0;
+  --rose-ink: #6b1d27;
+  --mist: #e9eaee;
+  --mist-ink: #3d3f47;
   --good: #0aac23;
   --good-text: #006c10;
   --warning: #fbb315;
@@ -59,6 +63,8 @@
   --series-1: #338ced;
   --sky: #1d2a3d;
   --sky-ink: #dce9fb;
+  --mist: #2e2f38;
+  --mist-ink: #d5d6dd;
   --good-text: #53c556;
 }
 
@@ -82,6 +88,10 @@
   --color-cream-ink: var(--cream-ink);
   --color-sky: var(--sky);
   --color-sky-ink: var(--sky-ink);
+  --color-rose: var(--rose);
+  --color-rose-ink: var(--rose-ink);
+  --color-mist: var(--mist);
+  --color-mist-ink: var(--mist-ink);
   --color-good: var(--good);
   --color-good-text: var(--good-text);
   --color-warning: var(--warning);

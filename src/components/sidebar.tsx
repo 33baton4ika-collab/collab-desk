@@ -51,7 +51,7 @@ export function Sidebar() {
       <div className="flex shrink-0 items-center gap-1 md:mt-auto md:flex-col md:gap-2">
         <ThemeToggle className={railBtn} />
         {/* plain <a>: must not be prefetched, it creates a new sandbox */}
-        <a href="/sandbox/new?next=/" rel="nofollow" aria-label="Демо-пісочниця з синтетичними даними. Скинути: нова чиста копія" title="Демо-пісочниця, дані синтетичні. Скинути: нова чиста копія" className={railBtn}>
+        <a href="/sandbox/new?next=/" rel="nofollow" aria-label="Почати демо заново: нова копія з вигаданими блогерами" title="Почати демо заново: нова копія з вигаданими блогерами" className={railBtn}>
           <RotateCcw aria-hidden size={17} strokeWidth={1.8} />
         </a>
       </div>

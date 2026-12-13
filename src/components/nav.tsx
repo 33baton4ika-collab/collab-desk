@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, FileText, LayoutGrid, MailCheck, Settings, Upload, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, FileText, LayoutGrid, MailCheck, Settings, Upload, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
@@ -10,11 +10,12 @@ export type NavCounts = { bloggers?: number; queue?: number; review?: number };
 const ITEMS: { href: string; label: string; icon: LucideIcon; badge?: keyof NavCounts }[] = [
   { href: "/", label: "Дашборд", icon: LayoutGrid },
   { href: "/bloggers", label: "Блогери", icon: Users, badge: "bloggers" },
-  { href: "/queue", label: "Черга схвалення", icon: MailCheck, badge: "queue" },
+  { href: "/queue", label: "Листи на перевірку", icon: MailCheck, badge: "queue" },
   { href: "/analytics", label: "Хто відповідає", icon: BarChart3 },
   { href: "/report", label: "Звіт", icon: FileText },
   { href: "/import", label: "Імпорт", icon: Upload },
   { href: "/settings", label: "Налаштування", icon: Settings },
+  { href: "/guide", label: "Як це працює", icon: BookOpen },
 ];
 
 /** Icon rail: a label pops out on hover/focus; the name is always in aria-label. */
