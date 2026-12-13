@@ -10,7 +10,7 @@ export default function SettingsPage() {
   return (
     <main className="max-w-3xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Налаштування</h1>
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-line/60" />}>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-[24px] bg-surface/60" />}>
         <Settings />
       </Suspense>
     </main>

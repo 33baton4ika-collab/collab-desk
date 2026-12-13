@@ -14,7 +14,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         Сторінку не вдалося показати. Дані не втрачено. Спробуйте ще раз; якщо не допоможе, база даних може бути тимчасово
         недоступна.
       </p>
-      <button onClick={() => retry()} className="rounded-md bg-ink px-4 py-2 text-sm font-medium text-surface">
+      <button onClick={() => retry()} className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-surface">
         Спробувати ще раз
       </button>
     </main>

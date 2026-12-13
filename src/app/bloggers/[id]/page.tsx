@@ -30,7 +30,7 @@ export default function BloggerPage({ params }: PageProps<"/bloggers/[id]">) {
   return (
     <main className="space-y-4">
       <Link href="/bloggers" className="text-sm text-ink-2 hover:text-ink">← Усі блогери</Link>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-line/60" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-[24px] bg-surface/60" />}>
         <Blogger params={params} />
       </Suspense>
     </main>
@@ -116,7 +116,7 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
           ) : (
             <ul className="space-y-3">
               {data.messages.map((m) => (
-                <li key={m.id} className="rounded-md border border-line p-3">
+                <li key={m.id} className="rounded-full border border-line p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                     <span className="font-medium">{KIND[m.kind]} <span className="font-normal text-ink-2">· шаблон {m.variant}</span></span>
                     <span className="text-xs text-ink-2">

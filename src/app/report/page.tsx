@@ -17,7 +17,7 @@ export default function ReportPage() {
         </div>
         <BuildButton />
       </header>
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-line/60" />}>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-[24px] bg-surface/60" />}>
         <Reports />
       </Suspense>
     </main>

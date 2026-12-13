@@ -1,14 +1,26 @@
 @import "tailwindcss";
 
-/* Design tokens. Chart roles follow the dataviz reference palette (validated light + dark). */
+/*
+ * Design tokens.
+ * Look: soft warm-grey app shell floating on a pastel gradient, white rounded cards, black pills for
+ * the active/primary state, one yellow accent for the single most important number.
+ * Chart roles (series, axis, status) follow the dataviz reference palette (validated light + dark).
+ */
 :root {
-  --page: #f9f9f9;
+  --backdrop-a: #ffd9bd;
+  --backdrop-b: #d9d4ff;
+  --backdrop-c: #f4efe9;
+  --page: #edebe6;
   --surface: #ffffff;
-  --ink: #191919;
-  --ink-2: #666666;
-  --line: #e7e7e7;
+  --surface-2: #f4f3ef;
+  --ink: #141414;
+  --ink-2: #6b6b6b;
+  --line: #e4e2dc;
   --axis: #c2c2c2;
+  --hatch: #b9b6ae;
   --series-1: #257de0;
+  --accent: #f1ec5b;
+  --accent-ink: #141414;
   --good: #0aac23;
   --good-text: #006c10;
   --warning: #fbb315;
@@ -18,13 +30,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0b0b0b;
-    --surface: #191919;
-    --ink: #efefef;
-    --ink-2: #9c9c9c;
-    --line: #303030;
-    --axis: #474747;
+    --backdrop-a: #3a2418;
+    --backdrop-b: #221d44;
+    --backdrop-c: #0d0d0e;
+    --page: #121213;
+    --surface: #1c1c1e;
+    --surface-2: #252528;
+    --ink: #f2f2f2;
+    --ink-2: #a3a3a3;
+    --line: #313134;
+    --axis: #4a4a4d;
+    --hatch: #57575c;
     --series-1: #338ced;
+    --accent: #e8e25a;
+    --accent-ink: #141414;
     --good-text: #53c556;
   }
 }
@@ -32,11 +51,14 @@
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);
   --color-axis: var(--axis);
   --color-series-1: var(--series-1);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-good: var(--good);
   --color-good-text: var(--good-text);
   --color-warning: var(--warning);
@@ -46,8 +68,43 @@
   --font-mono: var(--font-mono-ui);
 }
 
+html {
+  background: var(--backdrop-c);
+}
+
 body {
-  background: var(--page);
   color: var(--ink);
   font-family: var(--font-sans-ui), system-ui, sans-serif;
+  /* soft pastel blobs behind the app shell */
+  background:
+    radial-gradient(42rem 32rem at -6% -10%, var(--backdrop-a) 0%, transparent 60%),
+    radial-gradient(46rem 36rem at 108% 110%, var(--backdrop-b) 0%, transparent 62%),
+    var(--backdrop-c);
+  background-attachment: fixed;
+}
+
+/* the big rounded app window */
+.app-shell {
+  background: color-mix(in oklab, var(--page) 88%, transparent);
+  backdrop-filter: blur(24px) saturate(1.2);
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.6) inset,
+    0 30px 80px -30px rgb(40 30 60 / 0.25);
+}
+
+/* diagonal hatching used as the "fill" of funnel bars (texture channel, colour-blind safe) */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 9px);
+}
+
+/* soft card shadow */
+.card-shadow {
+  box-shadow: 0 1px 2px rgb(20 20 20 / 0.04), 0 8px 24px -12px rgb(20 20 20 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

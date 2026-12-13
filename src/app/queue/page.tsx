@@ -21,7 +21,7 @@ export default function QueuePage() {
           який шукає вигадані факти про блогера. Листи з зауваженнями чекають ручної перевірки і не потрапляють у масове схвалення.
         </p>
       </header>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-line/60" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-[24px] bg-surface/60" />}>
         <Queue />
       </Suspense>
     </main>

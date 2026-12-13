@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { manualStatsAction, refreshStatsAction, type StatsActionState } from "./actions";
 
 const idle: StatsActionState = { error: null, info: null };
-const input = "w-28 rounded-md border border-line bg-surface px-2 py-1 text-sm";
+const input = "w-28 rounded-full border border-line bg-surface px-2 py-1 text-sm";
 
 function Msg({ s }: { s: StatsActionState }) {
   if (s.error) return <p role="alert" className="text-sm text-critical">{s.error}</p>;
@@ -22,7 +22,7 @@ export function StatsControls({ bloggerId, platform, isSynthetic }: { bloggerId:
       <label className="text-xs text-ink-2">Підписники<input name="subscribers" aria-label="Підписники" inputMode="numeric" required className={`${input} mt-0.5 block`} /></label>
       <label className="text-xs text-ink-2">Сер. перегляди<input name="avgViews" aria-label="Середні перегляди" inputMode="numeric" className={`${input} mt-0.5 block`} /></label>
       <label className="text-xs text-ink-2">Постів/тиждень<input name="postsPerWeek" aria-label="Постів на тиждень" inputMode="decimal" className={`${input} mt-0.5 block`} /></label>
-      <button disabled={saving} className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50">Зберегти</button>
+      <button disabled={saving} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50">Зберегти</button>
     </form>
   );
   return (
@@ -31,7 +31,7 @@ export function StatsControls({ bloggerId, platform, isSynthetic }: { bloggerId:
         <div className="space-y-1">
           <form action={refresh}>
             <input type="hidden" name="bloggerId" value={bloggerId} />
-            <button disabled={refreshing || isSynthetic} className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-40">
+            <button disabled={refreshing || isSynthetic} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-40">
               {refreshing ? "Оновлюю…" : platform === "youtube" ? "Оновити з YouTube API" : "Оновити з t.me"}
             </button>
           </form>

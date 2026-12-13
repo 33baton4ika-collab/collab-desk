@@ -13,12 +13,12 @@ export function BulkActions({ drafts, aiMode }: { drafts: number; aiMode: string
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <form action={approveAll}>
-          <button disabled={approving || drafts === 0} className="rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-40">
+          <button disabled={approving || drafts === 0} className="rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-40">
             Схвалити всі, що пройшли перевірку ({drafts})
           </button>
         </form>
         <form action={gen}>
-          <button disabled={generating} className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50">
+          <button disabled={generating} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50">
             {generating ? "Генерую…" : "Згенерувати листи для 5 нових блогерів"}
           </button>
         </form>

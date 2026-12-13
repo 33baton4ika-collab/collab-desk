@@ -23,8 +23,8 @@ export function StatusActions({ bloggerId, status }: { bloggerId: string; status
             disabled={pending}
             className={
               PRIMARY.includes(to)
-                ? "rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-50"
-                : "rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50"
+                ? "rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-50"
+                : "rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50"
             }
           >
             {to === "replied" ? "Відповів ↩" : STATUS_LABEL[to]}

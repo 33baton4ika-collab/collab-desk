@@ -28,7 +28,7 @@ export function RateChart({ title, rows, overallRate }: { title: string; rows: S
               <span className="text-right text-xs tabular-nums">
                 {fmtPct(r.rate)} <span className="text-ink-2">({r.n})</span>
               </span>
-              <span role="tooltip" className="pointer-events-none absolute left-28 top-6 z-10 hidden w-64 rounded-md bg-ink px-3 py-2 text-xs text-surface shadow-lg group-hover:block group-focus-visible:block">{tip}</span>
+              <span role="tooltip" className="pointer-events-none absolute left-28 top-6 z-10 hidden w-64 rounded-full bg-ink px-3 py-2 text-xs text-surface shadow-lg group-hover:block group-focus-visible:block">{tip}</span>
             </li>
           );
         })}

@@ -22,7 +22,7 @@ export default function AboutPage() {
         Демо працює на синтетичних даних: 200 вигаданих блогерів і три місяці історії. Кожен відвідувач отримує власну копію,
         тож нічого не зламає іншим.
       </p>
-      <Link href="/" className="inline-block rounded-md bg-ink px-4 py-2 text-sm font-medium text-surface">
+      <Link href="/" className="inline-block rounded-full bg-ink px-4 py-2 text-sm font-medium text-surface">
         Відкрити демо
       </Link>
     </main>

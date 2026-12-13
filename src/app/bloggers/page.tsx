@@ -15,7 +15,7 @@ export default function BloggersPage({ searchParams }: PageProps<"/bloggers">) {
         <h1 className="text-2xl font-semibold tracking-tight">Блогери</h1>
         <Link href="/import" className="text-sm underline-offset-2 hover:underline">+ Імпорт</Link>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-line/60" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-[24px] bg-surface/60" />}>
         <List searchParams={searchParams} />
       </Suspense>
     </main>
@@ -39,7 +39,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/bloggers">["se
   return (
     <div className="space-y-3">
       <Filters niches={r.niches} />
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+      <div className="card-shadow overflow-x-auto rounded-[24px] bg-surface">
         <table className="w-full text-sm">
           <caption className="sr-only">Список блогерів</caption>
           <thead className="text-left text-xs text-ink-2">

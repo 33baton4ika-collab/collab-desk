@@ -6,7 +6,7 @@ import type { BloggerStatus } from "@/db/schema";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 
-const sel = "rounded-md border border-line bg-surface px-2 py-1.5 text-sm";
+const sel = "rounded-full border border-line bg-surface px-2 py-1.5 text-sm";
 
 /** Filters live in the URL, so a filtered list can be shared or bookmarked. */
 export function Filters({ niches }: { niches: string[] }) {

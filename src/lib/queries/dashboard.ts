@@ -2,10 +2,11 @@ import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { bloggerStats, bloggers, followupTasks, messages, statusHistory } from "@/db/schema";
 import { computeFunnel } from "@/lib/funnel/compute";
+import { weekStats } from "@/lib/telegram/summary";
 import { DEFAULT_TZ, addDays, isoDay } from "@/lib/time";
 
 export async function getDashboard(db: DB, workspaceId: string, now = new Date(), tz = DEFAULT_TZ) {
-  const [bl, history, followups, queue, failedStats, recent] = await Promise.all([
+  const [bl, history, followups, queue, failedStats, recent, week, review] = await Promise.all([
     db.select({ id: bloggers.id, status: bloggers.status }).from(bloggers).where(eq(bloggers.workspaceId, workspaceId)),
     db
       .select({ bloggerId: statusHistory.bloggerId, toStatus: statusHistory.toStatus })
@@ -39,6 +40,14 @@ export async function getDashboard(db: DB, workspaceId: string, now = new Date()
       .where(and(eq(bloggers.workspaceId, workspaceId), gte(statusHistory.at, addDays(now, -14)), lte(statusHistory.at, now)))
       .orderBy(desc(statusHistory.at))
       .limit(8),
+    weekStats(db, workspaceId, now),
+    db
+      .select({ id: messages.id, reasons: messages.reviewReasons, bloggerId: bloggers.id, name: bloggers.name, niche: bloggers.niche, platform: bloggers.platform, createdAt: messages.createdAt })
+      .from(messages)
+      .innerJoin(bloggers, eq(messages.bloggerId, bloggers.id))
+      .where(and(eq(messages.workspaceId, workspaceId), eq(messages.status, "needs_review")))
+      .orderBy(desc(messages.createdAt))
+      .limit(3),
   ]);
 
   const funnel = computeFunnel(bl, history);
@@ -60,5 +69,7 @@ export async function getDashboard(db: DB, workspaceId: string, now = new Date()
     },
     failedStats: failedStats.filter((r) => r.status === "failed"),
     recent,
+    week,
+    review,
   };
 }

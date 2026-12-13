@@ -20,7 +20,7 @@ export default function AnalyticsPage() {
           Групи, де менше {MIN_N} листів, позначені порожнім кружком: висновків із них не робимо.
         </p>
       </header>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-line/60" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-[24px] bg-surface/60" />}>
         <Analytics />
       </Suspense>
     </main>

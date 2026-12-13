@@ -38,7 +38,7 @@ export function MessageCard({ m }: { m: QueueItem }) {
   const state = [editState, approveState, rejectState].find((s) => s.error || s.info) ?? idle;
 
   return (
-    <article className="space-y-3 rounded-lg border border-line bg-surface p-4">
+    <article className="space-y-3 card-shadow rounded-[24px] bg-surface p-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <span>
           <Link href={`/bloggers/${m.bloggerId}`} className="font-medium hover:underline">{m.bloggerName}</Link>
@@ -48,7 +48,7 @@ export function MessageCard({ m }: { m: QueueItem }) {
       </header>
 
       {m.reviewReasons.length > 0 && (
-        <ul className="space-y-1 rounded-md border border-line bg-page p-3 text-sm" aria-label="Чому лист на ручній перевірці">
+        <ul className="space-y-1 rounded-full border border-line bg-page p-3 text-sm" aria-label="Чому лист на ручній перевірці">
           {m.reviewReasons.map((r, i) => (
             <li key={i}><span aria-hidden className="mr-1.5 text-serious">▲</span>{r.message}</li>
           ))}
@@ -56,7 +56,7 @@ export function MessageCard({ m }: { m: QueueItem }) {
       )}
 
       {m.status === "failed" && (
-        <p role="status" className="rounded-md border border-line bg-page p-3 text-sm">
+        <p role="status" className="rounded-full border border-line bg-page p-3 text-sm">
           <span aria-hidden className="mr-1.5 text-critical">●</span>Не надіслано: {m.sendError ?? "невідома помилка"}
         </p>
       )}
@@ -64,11 +64,11 @@ export function MessageCard({ m }: { m: QueueItem }) {
       {editing ? (
         <form action={edit} className="space-y-2" onSubmit={() => setEditing(false)}>
           <input type="hidden" name="messageId" value={m.id} />
-          <input name="subject" defaultValue={m.subject} aria-label="Тема" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm" />
-          <textarea name="body" defaultValue={m.body} aria-label="Текст листа" rows={9} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm leading-relaxed" />
+          <input name="subject" defaultValue={m.subject} aria-label="Тема" className="w-full rounded-full border border-line bg-surface px-3 py-2 text-sm" />
+          <textarea name="body" defaultValue={m.body} aria-label="Текст листа" rows={9} className="w-full rounded-full border border-line bg-surface px-3 py-2 text-sm leading-relaxed" />
           <div className="flex gap-2">
-            <button disabled={busy} className="rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-50">Зберегти й перевірити</button>
-            <button type="button" onClick={() => setEditing(false)} className="rounded-md border border-line px-3 py-1.5 text-sm">Скасувати</button>
+            <button disabled={busy} className="rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-50">Зберегти й перевірити</button>
+            <button type="button" onClick={() => setEditing(false)} className="rounded-full border border-line px-3 py-1.5 text-sm">Скасувати</button>
           </div>
         </form>
       ) : (
@@ -82,14 +82,14 @@ export function MessageCard({ m }: { m: QueueItem }) {
         <div className="flex flex-wrap gap-2">
           <form action={approve}>
             <input type="hidden" name="messageId" value={m.id} />
-            <button disabled={busy} className="rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-50">
+            <button disabled={busy} className="rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-50">
               {m.status === "needs_review" ? "Схвалити попри зауваження" : m.status === "failed" ? "Спробувати ще раз" : "Схвалити"}
             </button>
           </form>
-          <button disabled={busy} onClick={() => setEditing(true)} className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50">Редагувати</button>
+          <button disabled={busy} onClick={() => setEditing(true)} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50">Редагувати</button>
           <form action={reject}>
             <input type="hidden" name="messageId" value={m.id} />
-            <button disabled={busy} className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50">Відхилити</button>
+            <button disabled={busy} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50">Відхилити</button>
           </form>
         </div>
       )}
