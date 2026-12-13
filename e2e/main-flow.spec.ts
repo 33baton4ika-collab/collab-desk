@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("a visitor gets a private sandbox with the synthetic demo and sees the funnel", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Аутріч до блогерів" })).toBeVisible();
-  await expect(page.getByText(/блогери вигадані, листи нікому не надсилаються/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/блогери вигадані, листи нікому не надсилаються/)).toBeVisible();
   await expect(page.getByText("Блогерів у базі")).toBeVisible();
   await expect(page.getByText(/^частка відповідей/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Темна|Світла) тема$/ })).toBeVisible();
@@ -37,7 +37,7 @@ test("import the sample sheet: duplicates and bad rows are explained, not import
 test("mark a reply with one click: status, history and follow-ups update", async ({ page }) => {
   await page.goto("/bloggers?status=sent");
   await page.getByRole("table").getByRole("link").first().click();
-  await expect(page.getByText("Змінити статус")).toBeVisible();
+  await expect(page.getByText("Етап розмови")).toBeVisible();
   await page.getByRole("button", { name: "Відповів ↩" }).click();
   await expect(page.getByRole("button", { name: "Домовились" })).toBeVisible();
   await expect(page.locator("ol").getByText("Відповів").first()).toBeVisible();
