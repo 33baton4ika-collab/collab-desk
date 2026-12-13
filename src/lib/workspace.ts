@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, count, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { workspaces } from "@/db/schema";
 import { DEMO_SETTINGS, demoForNow } from "@/lib/demo/generate";
@@ -10,7 +10,7 @@ export const WORKSPACE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 /** Limits that keep the free database tier safe. ~5 MB per sandbox. */
 export const SANDBOX_LIMITS = {
-  perIpPerHour: Number(process.env.SANDBOX_PER_IP_PER_HOUR ?? 5),
+  perIpPerHour: Number(process.env.SANDBOX_PER_IP_PER_HOUR ?? 30),
   maxSandboxes: 300,
   inactiveDays: 7,
   /** last_seen_at is written at most this often per sandbox */
@@ -24,7 +24,11 @@ export function hashIp(ip: string | null, salt = process.env.IP_HASH_SALT ?? "de
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
 }
 
-export type CreateSandboxResult = { ok: true; id: string } | { ok: false; reason: "rate_limited" };
+/**
+ * Over the limit we do not leave the visitor at an error page: `reuseId` is the newest sandbox
+ * created from the same address (home Wi-Fi, an office), so they land in a working demo.
+ */
+export type CreateSandboxResult = { ok: true; id: string } | { ok: false; reason: "rate_limited"; reuseId: string | null };
 
 /**
  * Create a fresh demo sandbox: a private copy of the synthetic dataset, dated relative to now.
@@ -39,7 +43,15 @@ export async function createDemoSandbox(
       .select({ n: count() })
       .from(workspaces)
       .where(and(eq(workspaces.createdIpHash, ipHash), gte(workspaces.createdAt, new Date(now.getTime() - 3_600_000))));
-    if (n >= SANDBOX_LIMITS.perIpPerHour) return { ok: false, reason: "rate_limited" };
+    if (n >= SANDBOX_LIMITS.perIpPerHour) {
+      const [latest] = await db
+        .select({ id: workspaces.id })
+        .from(workspaces)
+        .where(and(eq(workspaces.createdIpHash, ipHash), eq(workspaces.kind, "demo")))
+        .orderBy(desc(workspaces.createdAt))
+        .limit(1);
+      return { ok: false, reason: "rate_limited", reuseId: latest?.id ?? null };
+    }
   }
 
   await evictOverCap(db, SANDBOX_LIMITS.maxSandboxes - 1);

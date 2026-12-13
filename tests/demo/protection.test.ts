@@ -63,8 +63,16 @@ describe("sandbox limits (real Postgres)", () => {
   it(`limits one IP to ${SANDBOX_LIMITS.perIpPerHour} sandboxes per hour`, async () => {
     const db = await createTestDb();
     const { createDemoSandbox } = await import("@/lib/workspace");
-    await seedEmpty(db, Array.from({ length: SANDBOX_LIMITS.perIpPerHour }, () => ({ seen: ago(0.5), ip: "ip-a" })));
-    expect(await createDemoSandbox(db, { now: NOW, ipHash: "ip-a" })).toEqual({ ok: false, reason: "rate_limited" });
+    const seeded = await seedEmpty(
+      db,
+      Array.from({ length: SANDBOX_LIMITS.perIpPerHour }, (_, i) => ({ seen: ago(0.5), created: ago(0.9 - i * 0.01), ip: "ip-a" })),
+    );
+    // over the limit: no new copy, but the visitor is sent to the newest sandbox from that address
+    expect(await createDemoSandbox(db, { now: NOW, ipHash: "ip-a" })).toEqual({
+      ok: false,
+      reason: "rate_limited",
+      reuseId: seeded[seeded.length - 1].id,
+    });
     // another IP, or the same one an hour later, is fine
     expect((await createDemoSandbox(db, { now: NOW, ipHash: "ip-b" })).ok).toBe(true);
     expect((await createDemoSandbox(db, { now: new Date(NOW.getTime() + 3_600_000), ipHash: "ip-a" })).ok).toBe(true);

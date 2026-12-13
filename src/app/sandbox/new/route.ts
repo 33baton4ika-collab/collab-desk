@@ -26,15 +26,16 @@ export async function GET(req: NextRequest) {
     const db = await getDb();
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip");
     const r = await createDemoSandbox(db, { ipHash: hashIp(ip ?? null) });
-    if (!r.ok) {
+    const id = r.ok ? r.id : r.reuseId;
+    if (!id) {
       return textPage(
         429,
-        "З вашої адреси створено забагато демо-пісочниць за останню годину. Спробуйте пізніше або продовжуйте в уже відкритій вкладці.",
-        { "retry-after": "3600" },
+        "З вашої адреси створено забагато демо-пісочниць за останню годину. Спробуйте за кілька хвилин.",
+        { "retry-after": "600" },
       );
     }
     const res = NextResponse.redirect(new URL(next, req.url), 303);
-    res.cookies.set(WORKSPACE_COOKIE, r.id, {
+    res.cookies.set(WORKSPACE_COOKIE, id, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",

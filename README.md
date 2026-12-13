@@ -71,7 +71,7 @@ flowchart LR
 ```
 
 - **Data isolation**: every table carries `workspace_id`. A demo sandbox is a workspace bound to an httpOnly cookie; the dataset is generated deterministically and inserted with fresh ids (~5 MB per sandbox).
-- **Demo safety**: crawlers, link previews, HEAD requests and prefetches get a static page instead of a sandbox; 5 sandboxes per IP per hour (salted hash, never the raw IP); global cap with LRU eviction; a daily cron deletes sandboxes idle for 7 days.
+- **Demo safety**: crawlers, link previews, HEAD requests and prefetches get a static page instead of a sandbox; 30 new sandboxes per IP per hour (salted hash, never the raw IP), after which visitors from that address land in its newest sandbox instead of an error page; global cap with LRU eviction; a daily cron deletes sandboxes idle for 7 days.
 - **Hard email guarantee**: a real email leaves only from a *team* workspace, to a non-synthetic blogger, at a non-`example.*` address. Demo sends are simulated and recorded.
 - **Observability**: every cron/worker run is logged in `job_runs`; `/api/health` reports which integrations are configured (booleans only).
 
