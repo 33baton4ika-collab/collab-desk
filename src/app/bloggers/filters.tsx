@@ -85,3 +85,44 @@ export function FilterRow({ niches }: { niches: string[] }) {
     </tr>
   );
 }
+
+/** The same filters for phones, where there is no table to sit above: search on top, the rest two per row. */
+export function MobileFilters({ niches }: { niches: string[] }) {
+  const { sp, set, pending } = useParam();
+  const [q, setQ] = useState(sp.get("q") ?? "");
+  useEffect(() => {
+    if ((sp.get("q") ?? "") === q) return;
+    const t = setTimeout(() => set("q", q.trim()), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  return (
+    <div aria-busy={pending} className="grid grid-cols-2 gap-2">
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Ім’я, нік, email"
+        aria-label="Пошук блогера"
+        className="col-span-2 h-10 w-full rounded-full border border-line bg-surface px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-series-1"
+      />
+      <Select label="Фільтр: статус" value={sp.get("status") ?? ""} onChange={(v) => set("status", v)}>
+        <option value="">Усі статуси</option>
+        {([...FUNNEL_STAGES, ...EXIT_STATUSES] as BloggerStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+      </Select>
+      <Select label="Фільтр: платформа" value={sp.get("platform") ?? ""} onChange={(v) => set("platform", v)}>
+        <option value="">Усі платформи</option>
+        {Object.entries(PLATFORM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </Select>
+      <Select label="Фільтр: ніша" value={sp.get("niche") ?? ""} onChange={(v) => set("niche", v)}>
+        <option value="">Усі ніші</option>
+        {niches.map((n) => <option key={n} value={n}>{n}</option>)}
+      </Select>
+      <Select label="Сортування" value={sp.get("sort") ?? ""} onChange={(v) => set("sort", v)}>
+        <option value="">Свіжі зверху</option>
+        <option value="name">За ім’ям</option>
+        <option value="subscribers">За підписниками</option>
+      </Select>
+    </div>
+  );
+}

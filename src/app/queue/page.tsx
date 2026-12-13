@@ -32,10 +32,10 @@ export default function QueuePage({ searchParams }: PageProps<"/queue">) {
 }
 
 const TABS = [
-  { key: "review", label: "Знайдено помилки" },
-  { key: "drafts", label: "Чекають схвалення" },
-  { key: "approved", label: "Схвалені, чекають відправки" },
-  { key: "failed", label: "Не надіслано" },
+  { key: "review", label: "Знайдено помилки", short: "Помилки" },
+  { key: "drafts", label: "Чекають схвалення", short: "Чекають" },
+  { key: "approved", label: "Схвалені, чекають відправки", short: "Схвалені" },
+  { key: "failed", label: "Не надіслано", short: "Не пішли" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -60,10 +60,10 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/queue">["sear
 
   return (
     <div className="space-y-8">
-      <nav aria-label="Категорії листів" className="sticky top-3 z-20 -mx-1 flex flex-wrap gap-2 rounded-full bg-page/80 p-1 backdrop-blur">
-        <QueueTab href="/queue" active={shown === null} label="Усі" n={counts.review + counts.drafts + counts.approved + counts.failed} />
+      <nav aria-label="Категорії листів" className="sticky top-2 z-20 -mx-1 grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-page/80 p-1 backdrop-blur sm:top-3 sm:flex sm:flex-wrap sm:gap-2">
+        <QueueTab href="/queue" active={shown === null} label="Усі" short="Усі" n={counts.review + counts.drafts + counts.approved + counts.failed} />
         {TABS.filter((t) => t.key !== "failed" || counts.failed > 0).map((t) => (
-          <QueueTab key={t.key} href={`/queue?show=${t.key}`} active={shown === t.key} label={t.label} n={counts[t.key]} />
+          <QueueTab key={t.key} href={`/queue?show=${t.key}`} active={shown === t.key} label={t.label} short={t.short} n={counts[t.key]} />
         ))}
       </nav>
 
@@ -101,15 +101,17 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/queue">["sear
   );
 }
 
-function QueueTab({ href, active, label, n }: { href: string; active: boolean; label: string; n: number }) {
+function QueueTab({ href, active, label, short, n }: { href: string; active: boolean; label: string; short: string; n: number }) {
   return (
     <Link
       href={href}
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`rounded-full px-3.5 py-1.5 text-sm ${active ? "bg-ink font-medium text-surface" : "bg-surface text-ink hover:bg-surface-2"}`}
+      aria-label={`${label}: ${n}`}
+      className={`whitespace-nowrap rounded-full px-1.5 py-1.5 text-center text-xs sm:px-3.5 sm:text-sm ${active ? "bg-ink font-medium text-surface" : "bg-surface text-ink hover:bg-surface-2"}`}
     >
-      {label} <span className={active ? "opacity-70" : "text-ink-2"}>{n}</span>
+      <span className="sm:hidden">{short}</span>
+      <span className="hidden sm:inline">{label}</span> <span className={active ? "opacity-70" : "text-ink-2"}>{n}</span>
     </Link>
   );
 }

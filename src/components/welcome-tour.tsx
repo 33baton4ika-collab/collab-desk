@@ -134,7 +134,7 @@ const SLIDES: Slide[] = [
           <BookOpen aria-hidden size={16} /> Інструкція
         </span>
         <p className="text-ink-2">
-          А ще в лівій панелі: іконка книжки <BookOpen aria-hidden size={14} className="inline align-[-2px]" /> «Як це працює».
+          А ще в меню: іконка книжки <BookOpen aria-hidden size={14} className="inline align-[-2px]" /> «Як це працює».
         </p>
       </div>
     ),
@@ -176,7 +176,7 @@ export function WelcomeTour() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="card-shadow relative w-full max-w-lg rounded-[28px] bg-surface p-6 sm:p-8">
+      <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="card-shadow relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[28px] bg-surface p-5 sm:p-8">
         <button type="button" onClick={close} aria-label="Закрити вступ" className="absolute right-4 top-4 rounded-full p-2 text-ink-2 hover:bg-surface-2">
           <X aria-hidden size={18} />
         </button>
@@ -189,10 +189,10 @@ export function WelcomeTour() {
           )}
           {s.title}
         </h2>
-        <div className="mt-4 min-h-48 text-[15px] leading-relaxed">{s.body}</div>
+        <div className="mt-4 text-[15px] leading-relaxed sm:min-h-48">{s.body}</div>
 
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <div className="flex gap-1.5" aria-label={`Слайд ${i + 1} з ${SLIDES.length}`}>
+        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="flex justify-center gap-1.5 sm:justify-start" aria-label={`Слайд ${i + 1} з ${SLIDES.length}`}>
             {SLIDES.map((_, k) => (
               <button
                 key={k}
@@ -203,7 +203,7 @@ export function WelcomeTour() {
               />
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
             {i > 0 ? (
               <button type="button" onClick={() => setI(i - 1)} className="rounded-full border border-line px-4 py-2 text-sm">
                 Назад
@@ -219,7 +219,7 @@ export function WelcomeTour() {
               onClick={() => (last ? close() : setI(i + 1))}
               className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-surface"
             >
-              {i === 0 ? "Далі: як тут усе влаштовано" : last ? "Почати" : "Далі"}
+              {last ? "Почати" : "Далі →"}
             </button>
           </div>
         </div>

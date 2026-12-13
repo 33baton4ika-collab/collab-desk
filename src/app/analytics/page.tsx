@@ -72,7 +72,7 @@ async function Analytics() {
         </details>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {a.dims.map((d) => (
           <Card key={d.key}>
             <RateChart title={d.title} rows={d.rows} overallRate={a.overall.rate} />
@@ -113,7 +113,7 @@ async function Analytics() {
       </Card>
 
       <Card title="Було / стало">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <p className="text-sm">Хвиля аутрічу на 50 блогерів (оцінка):</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{hours(wave.manualMinutes)} → {hours(wave.toolMinutes)}</p>

@@ -27,7 +27,7 @@ async function Settings() {
         <TelegramConnect connected={chats.length} configured={!!process.env.TELEGRAM_BOT_TOKEN && !!process.env.TELEGRAM_BOT_USERNAME} />
       </Card>
       <Card title="Правила аутрічу">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-ink-2">Нагадування, якщо немає відповіді</dt><dd>через {s.followupAfterDays} дн., не більше {s.maxFollowups}, далі «немає відповіді»</dd></div>
           <div><dt className="text-xs text-ink-2">Довжина першого листа</dt><dd>{s.minLength}–{s.maxLength} символів</dd></div>
           <div><dt className="text-xs text-ink-2">Часовий пояс</dt><dd>{s.timezone}</dd></div>

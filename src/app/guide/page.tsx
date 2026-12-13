@@ -43,7 +43,7 @@ export default function GuidePage() {
         <p className="max-w-2xl text-ink-2">Сервіс для маркетолога, який домовляється з блогерами про рекламні інтеграції. Нижче: яку задачу він розв’язує, що ви побачите в демо і куди натиснути.</p>
       </header>
 
-      <section className="grid gap-3 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="rounded-[26px] bg-rose p-5 text-rose-ink">
           <h2 className="text-lg font-semibold">Ситуація</h2>
           <p className="mt-2 text-sm leading-relaxed">
@@ -75,7 +75,7 @@ export default function GuidePage() {
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Пройдіть за 7 кроків</h2>
-        <ol className="grid gap-3 md:grid-cols-2">
+        <ol className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {TOUR.map((t, i) => (
             <li key={t.title} className="card-shadow rounded-[22px] bg-surface p-4">
               <div className="flex items-center gap-3">
@@ -90,7 +90,7 @@ export default function GuidePage() {
         </ol>
       </section>
 
-      <section className="grid gap-3 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="card-shadow rounded-[26px] bg-surface p-5">
           <h2 className="text-lg font-semibold">Етапи розмови (статуси)</h2>
           <ul className="mt-3 space-y-2 text-sm">

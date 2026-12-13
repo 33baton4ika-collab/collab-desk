@@ -41,14 +41,14 @@ const railBtn = "grid size-10 shrink-0 place-items-center rounded-full text-whit
 /** Black icon rail: logo, sections, theme switch and sandbox reset. Horizontal strip on phones. */
 export function Sidebar() {
   return (
-    <aside className="flex items-center gap-2 px-1 py-1 md:sticky md:top-8 md:h-[calc(100vh-4rem)] md:w-14 md:flex-col md:px-0 md:py-3">
+    <aside className="flex flex-wrap items-center gap-2 px-1 py-1 md:sticky md:flex-nowrap md:top-8 md:h-[calc(100vh-4rem)] md:w-14 md:flex-col md:px-0 md:py-3">
       <Link href="/" aria-label="Collab Desk: на дашборд" className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-cream text-[13px] font-bold text-cream-ink md:mb-4">
         CD
       </Link>
       <Suspense fallback={<Nav />}>
         <SidebarBody />
       </Suspense>
-      <div className="flex shrink-0 items-center gap-1 md:mt-auto md:flex-col md:gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0 md:mt-auto md:flex-col md:gap-2">
         <ThemeToggle className={railBtn} />
         {/* plain <a>: must not be prefetched, it creates a new sandbox */}
         <a href="/sandbox/new?next=/" rel="nofollow" aria-label="Почати демо заново: нова копія з вигаданими блогерами" title="Почати демо заново: нова копія з вигаданими блогерами" className={railBtn}>

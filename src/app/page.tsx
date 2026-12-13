@@ -31,7 +31,7 @@ export default function DashboardPage() {
 
 function DashboardSkeleton() {
   return (
-    <div aria-busy className="grid animate-pulse gap-3">
+    <div aria-busy className="grid grid-cols-1 animate-pulse gap-3">
       <div className="h-14 rounded-[22px] bg-surface/60" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-28 rounded-[22px] bg-surface/60" />)}</div>
       <div className="h-72 rounded-[26px] bg-surface/60" />
@@ -112,7 +112,7 @@ async function Dashboard() {
       </Card>
 
       {/* bottom row */}
-      <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card id="followups" title="Кому пора нагадати" subtitle="Натисніть на канал — нагадування згенерується, лишиться надіслати" action={<Link href="/bloggers?status=sent" className="inline-flex items-center text-xs text-ink-2 hover:text-ink">Усі <ChevronRight aria-hidden size={14} /></Link>}>
           {d.followups.length === 0 ? (
             <p className="text-sm text-ink-2">На сьогодні нагадувань немає.</p>
@@ -191,7 +191,7 @@ async function Dashboard() {
 
         </div>
       </div>
-      <div className="grid gap-3 md:gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
           <Card
             title="Статистика не оновилась"
             action={<Chip tone={d.failedStats.length ? "dark" : "plain"}>{d.failedStats.length}</Chip>}

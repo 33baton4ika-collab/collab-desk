@@ -21,7 +21,7 @@ const ITEMS: { href: string; label: string; icon: LucideIcon; badge?: keyof NavC
 /** Icon rail: a label pops out on hover/focus; the name is always in aria-label. */
 function Links({ path, counts }: { path: string | null; counts: NavCounts }) {
   return (
-    <nav aria-label="Головне меню" className="flex min-w-0 flex-1 gap-1 overflow-x-auto md:flex-none md:flex-col md:items-center md:gap-2 md:overflow-visible">
+    <nav aria-label="Головне меню" className="order-last flex w-full basis-full justify-between md:order-none md:w-auto md:basis-auto md:flex-none md:flex-col md:items-center md:justify-start md:gap-2">
       {ITEMS.map((i) => {
         const active = path !== null && (i.href === "/" ? path === "/" : path.startsWith(i.href));
         const n = i.badge ? counts[i.badge] : undefined;
@@ -33,7 +33,7 @@ function Links({ path, counts }: { path: string | null; counts: NavCounts }) {
             href={i.href}
             aria-label={label}
             aria-current={active ? "page" : undefined}
-            className={`group relative grid size-10 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70 ${
+            className={`group relative grid size-9 shrink-0 place-items-center rounded-full sm:size-10 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70 ${
               active ? "bg-white/12 text-white" : "text-white/55 hover:bg-white/8 hover:text-white"
             }`}
           >

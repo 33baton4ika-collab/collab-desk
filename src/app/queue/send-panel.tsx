@@ -15,7 +15,7 @@ export function SendPanel({ approved, isDemo, emailConfigured }: { approved: num
   const [sendState, send, sending] = useActionState(sendApprovedAction, idle);
   const [testState, test, testing] = useActionState(testEmailAction, idle);
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div className="space-y-2 card-shadow rounded-[24px] bg-surface p-5">
         <h3 className="text-sm font-medium">Відправка</h3>
         <p className="text-xs text-ink-2">

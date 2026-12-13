@@ -9,8 +9,7 @@ test("welcome intro: shown on the first visit, walked through, not shown again",
   await page.goto("/");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Добрий день!" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Далі: як тут усе влаштовано" }).click();
-  for (let i = 0; i < 6; i++) await dialog.getByRole("button", { name: "Далі", exact: true }).click();
+  for (let i = 0; i < 7; i++) await dialog.getByRole("button", { name: "Далі →" }).click();
   await expect(dialog.getByText("Не переживайте, якщо щось забудете")).toBeVisible();
   await dialog.getByRole("button", { name: "Почати" }).click();
   await expect(dialog).toHaveCount(0);

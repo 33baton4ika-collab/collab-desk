@@ -5,7 +5,7 @@ import { requireWorkspace } from "@/lib/current-workspace";
 import { PLATFORM_LABEL, fmtCompact, fmtDate, fmtInt } from "@/lib/format";
 import { listBloggers, parseListParams, type ListParams } from "@/lib/queries/bloggers";
 import { ArrowDown, Download, FileSpreadsheet, Upload } from "lucide-react";
-import { FilterRow } from "./filters";
+import { FilterRow, MobileFilters } from "./filters";
 
 export const metadata = { title: "Блогери · Collab Desk" };
 
@@ -47,7 +47,33 @@ async function List({ searchParams }: { searchParams: PageProps<"/bloggers">["se
 
   return (
     <div className="space-y-3">
-      <div className="card-shadow overflow-x-auto rounded-[24px] bg-surface">
+      {/* phones: cards instead of a table that would scroll sideways */}
+      <div className="space-y-2 md:hidden">
+        <MobileFilters niches={r.niches} />
+        <ul className="space-y-2">
+          {r.rows.map((b) => (
+            <li key={b.id}>
+              <Link href={`/bloggers/${b.id}`} className="card-shadow block rounded-[20px] bg-surface p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{b.name}</div>
+                    <div className="truncate text-xs text-ink-2">@{b.handle}</div>
+                  </div>
+                  <StatusBadge status={b.status} />
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2">
+                  <span>{PLATFORM_LABEL[b.platform]}</span>
+                  {b.niche && <span>{b.niche}</span>}
+                  <span className="tabular-nums">{fmtCompact(b.subscribers)} підписників</span>
+                  <span className="ml-auto">{fmtDate(b.updatedAt)}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+          {r.rows.length === 0 && <li className="py-10 text-center text-sm text-ink-2">Нікого не знайдено. Спробуйте змінити фільтри.</li>}
+        </ul>
+      </div>
+      <div className="card-shadow hidden overflow-x-auto rounded-[24px] bg-surface md:block">
         <table className="w-full text-sm">
           <caption className="sr-only">Список блогерів</caption>
           <thead className="text-left text-xs text-ink-2">
@@ -81,7 +107,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/bloggers">["se
           </tbody>
         </table>
       </div>
-      <nav aria-label="Сторінки" className="flex items-center justify-between text-sm">
+      <nav aria-label="Сторінки" className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-ink-2">Знайдено: {fmtInt(r.total)}</span>
         <span className="flex items-center gap-3">
           {p.page > 1 ? <Link href={pageHref(p, p.page - 1)} className="hover:underline">← Попередня</Link> : <span className="text-ink-2/50">← Попередня</span>}

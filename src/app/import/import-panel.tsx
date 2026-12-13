@@ -16,7 +16,7 @@ export function ImportPanel() {
 
   return (
     <div className="space-y-6">
-      <div role="tablist" className="card-shadow inline-flex rounded-full bg-surface p-1">
+      <div role="tablist" className="card-shadow flex w-full rounded-full bg-surface p-1 sm:inline-flex sm:w-auto">
         {([
           ["sample", "Приклад таблиці"],
           ["csv", "CSV-файл"],
@@ -27,7 +27,7 @@ export function ImportPanel() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`rounded-full px-3 py-1.5 text-sm ${tab === key ? "bg-ink text-surface" : "text-ink-2 hover:text-ink"}`}
+            className={`flex-1 whitespace-nowrap rounded-full px-2 py-1.5 sm:flex-none text-[13px] sm:px-3 sm:text-sm ${tab === key ? "bg-ink text-surface" : "text-ink-2 hover:text-ink"}`}
           >
             {label}
           </button>

@@ -57,7 +57,7 @@ export function Pipeline({ funnel }: { funnel: Funnel }) {
           <span key={e.status}>{e.label}: <span className="tabular-nums text-ink">{fmtInt(e.current)}</span></span>
         ))}
         <span>* відкриття — орієнтовна метрика</span>
-        <details className="ml-auto">
+        <details className="basis-full sm:ml-auto sm:basis-auto">
           <summary className="cursor-pointer">Таблицею</summary>
           <table className="mt-2 w-full min-w-72 text-left tabular-nums">
             <thead><tr><th className="font-normal">Етап</th><th className="text-right font-normal">Дійшли</th><th className="text-right font-normal">Конверсія</th><th className="text-right font-normal">Зараз</th></tr></thead>

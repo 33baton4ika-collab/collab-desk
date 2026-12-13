@@ -39,7 +39,7 @@ export function Stat({ label, value, sub, accent = false, className = "" }: {
       <div className={`text-xs leading-snug ${accent ? "" : "text-ink-2"}`}>{label}</div>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
         <div className="text-[2rem] font-semibold leading-none tracking-tight tabular-nums">{value}</div>
-        {sub}
+        {typeof sub === "string" ? <span className={`text-xs leading-snug ${accent ? "" : "text-ink-2"}`}>{sub}</span> : sub}
       </div>
     </div>
   );
