@@ -1,7 +1,7 @@
-import { Bell, ChevronRight, Search } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, Handshake, MessageCircleReply, Search, Sparkles, Video } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Avatar, Card, Chip, Delta, Stat } from "@/components/card";
+import { Avatar, Card, Chip, Delta, Stat, Tile, Trend } from "@/components/card";
 import { ChannelBar } from "@/components/channel-bar";
 import { Pipeline } from "@/components/pipeline";
 import { requireWorkspace } from "@/lib/current-workspace";
@@ -36,7 +36,7 @@ function DashboardSkeleton() {
   return (
     <div aria-busy className="grid animate-pulse gap-3">
       <div className="h-14 rounded-[22px] bg-surface/60" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-7">{Array.from({ length: 7 }, (_, i) => <div key={i} className="h-28 rounded-[22px] bg-surface/60" />)}</div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-28 rounded-[22px] bg-surface/60" />)}</div>
       <div className="h-72 rounded-[26px] bg-surface/60" />
     </div>
   );
@@ -55,33 +55,51 @@ async function Dashboard() {
   return (
     <div className="space-y-3 md:space-y-4">
       {/* header */}
-      <div className="flex flex-wrap items-center gap-3 pt-1">
+      <div className="flex flex-wrap items-center gap-2.5 pt-1">
         <div className="mr-auto">
-          <p className="text-2xl font-semibold tracking-tight md:text-[1.9rem]">{greeting(ws.settings.timezone)}, Аня</p>
-          <p className="text-sm text-ink-2">{fmtDate(new Date())} · ось що сьогодні з аутрічем</p>
+          <p className="text-2xl font-semibold tracking-tight md:text-[2rem]">{greeting(ws.settings.timezone)}, Аня</p>
+          <p className="text-sm text-ink-2">{fmtDate(new Date())} · демо-пісочниця, дані синтетичні</p>
         </div>
-        <form action="/bloggers" className="card-shadow flex h-11 w-full items-center gap-2 rounded-full bg-surface px-4 sm:w-64">
+        <form action="/bloggers" className="flex h-11 w-full items-center gap-2 rounded-full bg-surface px-4 sm:w-64">
           <Search aria-hidden size={16} className="text-ink-2" />
           <input name="q" type="search" placeholder="Пошук блогера" aria-label="Пошук блогера" className="w-full bg-transparent text-sm outline-none placeholder:text-ink-2" />
         </form>
-        <Link href="/queue" aria-label={`Черга схвалення: ${waiting}`} className="card-shadow relative grid size-11 place-items-center rounded-full bg-surface">
+        <Link href="/queue" aria-label={`Черга схвалення: ${waiting}`} className="relative grid size-11 place-items-center rounded-full bg-surface">
           <Bell aria-hidden size={18} />
           {d.queue.needsReview > 0 && <span aria-hidden className="absolute right-3 top-3 size-2 rounded-full bg-critical" />}
         </Link>
-        <Link href="/queue" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-medium text-surface">
-          <ChevronRight aria-hidden size={16} /> Черга схвалення
-        </Link>
+        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-surface pl-1.5 pr-4 text-sm font-medium">
+          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-cream text-[11px] font-semibold text-cream-ink">АМ</span>
+          Аня
+        </span>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
+      {/* headline: trend card + pastel tiles */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+        <div className="col-span-2 flex flex-col justify-between rounded-[22px] bg-sky p-4 text-sky-ink lg:col-span-1">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">{fmtPct(d.kpi.replyRate)}</div>
+              <div className="mt-1.5 text-xs">частка відповідей · {fmtInt(d.kpi.replied)} з {fmtInt(d.kpi.contacted)}</div>
+            </div>
+            <Link href="/analytics" className="frost rounded-full px-3 py-1 text-xs font-medium text-[#0c2d55] dark:text-sky-ink dark:bg-white/10">Хто відповідає</Link>
+          </div>
+          <div className="mt-2">
+            <Trend values={d.repliesByWeek} labels={d.repliesByWeek.map((_, i, a) => (i === a.length - 1 ? "цей тиждень" : `${a.length - 1 - i} тиж. тому`))} describe="Відповіді за тижнями" />
+            <div className="mt-1 text-[11px] opacity-75">відповіді за тижнями · 8 тижнів</div>
+          </div>
+        </div>
+        <Tile tone="lilac" label="відповіли" value={fmtInt(d.kpi.replied)} icon={<MessageCircleReply size={17} strokeWidth={1.8} />} note={<WeekNote now={d.week.cur.replied} prev={d.week.prev.replied} />} />
+        <Tile tone="mint" label="домовились" value={fmtInt(d.kpi.agreed)} icon={<Handshake size={17} strokeWidth={1.8} />} note={<WeekNote now={d.week.cur.agreed} prev={d.week.prev.agreed} />} />
+        <Tile tone="cream" label="інтеграцій вийшло" value={fmtInt(d.published)} icon={<Video size={17} strokeWidth={1.8} />} note={d.kpi.agreed ? `${fmtPct(d.published / d.kpi.agreed)} з домовлених` : undefined} className="col-span-2 sm:col-span-1" />
+      </div>
+
+      {/* secondary numbers */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <Stat label="Блогерів у базі" value={fmtInt(d.kpi.total)} />
         <Stat label="Надіслано за тиждень" value={d.week.cur.sent} sub={<Delta now={d.week.cur.sent} prev={d.week.prev.sent} />} />
-        <Stat label="Відповіли за тиждень" value={d.week.cur.replied} sub={<Delta now={d.week.cur.replied} prev={d.week.prev.replied} />} />
-        <Stat label="Домовились за тиждень" value={d.week.cur.agreed} sub={<Delta now={d.week.cur.agreed} prev={d.week.prev.agreed} />} />
         <Stat label="Чекають схвалення" value={waiting} sub={<span className="text-xs text-ink-2">{d.queue.needsReview} з зауваж.</span>} />
         <Stat label="Нагадувань сьогодні" value={d.followups.length} />
-        <Stat accent label="Частка відповідей" value={fmtPct(d.kpi.replyRate)} sub={<span className="text-xs">{fmtInt(d.kpi.replied)} з {fmtInt(d.kpi.contacted)}</span>} />
       </div>
 
       {/* pipeline */}
@@ -90,7 +108,7 @@ async function Dashboard() {
       </Card>
 
       {/* bottom row */}
-      <div className="grid gap-3 md:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card title="Кому пора нагадати" subtitle="Натисніть на канал — нагадування згенерується, лишиться надіслати" action={<Link href="/bloggers?status=sent" className="inline-flex items-center text-xs text-ink-2 hover:text-ink">Усі <ChevronRight aria-hidden size={14} /></Link>}>
           {d.followups.length === 0 ? (
             <p className="text-sm text-ink-2">На сьогодні нагадувань немає.</p>
@@ -121,6 +139,22 @@ async function Dashboard() {
           )}
         </Card>
 
+        <div className="space-y-3 md:space-y-4">
+          <Link href="/queue" className="group relative block overflow-hidden rounded-[26px] bg-ink p-5 text-surface">
+            <svg aria-hidden className="absolute -bottom-4 -right-6 opacity-30" width="170" height="120" viewBox="0 0 170 120"><rect x="30" y="14" width="120" height="90" rx="14" fill="none" stroke="currentColor" /><rect x="50" y="30" width="120" height="90" rx="14" fill="none" stroke="currentColor" /></svg>
+            <div className="relative">
+              <Sparkles aria-hidden size={18} className="mb-3 opacity-80" />
+              <p className="text-xl font-semibold leading-snug tracking-tight">
+                {waiting > 0 ? <>{waiting} {plural(waiting, "лист", "листи", "листів")}{" "}<span className="rounded-full border border-current px-2.5 py-0.5">чекають</span> на вас</> : <>Черга <span className="rounded-full border border-current px-2.5 py-0.5">порожня</span></>}
+              </p>
+              <p className="mt-2 max-w-64 text-xs opacity-70">
+                {d.queue.needsReview > 0 ? `У ${d.queue.needsReview} перевірки знайшли зауваження: перегляньте перед відправкою.` : "Жоден лист не піде без вашого схвалення."}
+              </p>
+              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-sky px-4 py-2 text-sm font-medium text-sky-ink transition-transform group-hover:translate-x-0.5 dark:bg-surface dark:text-ink">
+                <CheckCheck aria-hidden size={16} /> До черги
+              </span>
+            </div>
+          </Link>
         <Card
           title="Листи на ручній перевірці"
           subtitle="Перевірки знайшли проблему й зупинили відправку"
@@ -151,7 +185,9 @@ async function Dashboard() {
           )}
         </Card>
 
-        <div className="space-y-3 md:space-y-4 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:col-span-1 2xl:block 2xl:space-y-4">
+        </div>
+      </div>
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-2">
           <Card
             title="Статистика не оновилась"
             action={<Chip tone={d.failedStats.length ? "dark" : "plain"}>{d.failedStats.length}</Chip>}
@@ -186,8 +222,16 @@ async function Dashboard() {
               </ul>
             )}
           </Card>
-        </div>
       </div>
     </div>
   );
+}
+
+function WeekNote({ now, prev }: { now: number; prev: number }) {
+  return <span title={`За тиждень: ${now}, попередній: ${prev}`}>+{now} за тиждень</span>;
+}
+
+function plural(n: number, one: string, few: string, many: string) {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
 }

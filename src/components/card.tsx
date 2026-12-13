@@ -68,3 +68,52 @@ export function Avatar({ name, className = "" }: { name: string; className?: str
     </span>
   );
 }
+
+const TILE = {
+  lilac: "bg-lilac text-lilac-ink",
+  mint: "bg-mint text-mint-ink",
+  cream: "bg-cream text-cream-ink",
+  sky: "bg-sky text-sky-ink",
+} as const;
+
+/** Pastel headline tile: number, label, an icon chip and a short note. */
+export function Tile({ tone, label, value, note, icon, className = "" }: {
+  tone: keyof typeof TILE; label: string; value: React.ReactNode; note?: React.ReactNode; icon: React.ReactNode; className?: string;
+}) {
+  return (
+    <div className={`flex min-h-36 flex-col justify-between rounded-[22px] p-4 ${TILE[tone]} ${className}`}>
+      <div>
+        <div className="text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">{value}</div>
+        <div className="mt-1.5 text-xs">{label}</div>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <span aria-hidden className="grid size-9 place-items-center rounded-[11px] bg-white text-current">{icon}</span>
+        {note && <span className="text-xs">{note}</span>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Small trend line (one series, 2px, last point marked). Every point has a tooltip,
+ * and the numbers are in the accessible label, so the line is never the only carrier.
+ */
+export function Trend({ values, labels, describe }: { values: number[]; labels: string[]; describe: string }) {
+  const W = 300, H = 64, pad = 6;
+  const max = Math.max(1, ...values);
+  const x = (i: number) => pad + (i * (W - 2 * pad)) / Math.max(1, values.length - 1);
+  const y = (v: number) => H - pad - (v / max) * (H - 2 * pad);
+  const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const last = values.length - 1;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-16 w-full overflow-visible" role="img" aria-label={`${describe}: ${values.map((v, i) => `${labels[i]} ${v}`).join(", ")}`}>
+      <path d={`${d} L${x(last)} ${H} L${x(0)} ${H} Z`} fill="var(--series-1)" opacity="0.1" />
+      <path d={d} fill="none" stroke="var(--series-1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      {values.map((v, i) => (
+        <circle key={i} cx={x(i)} cy={y(v)} r={i === last ? 4.5 : 9} fill={i === last ? "var(--series-1)" : "transparent"} stroke={i === last ? "var(--surface)" : "none"} strokeWidth="2" vectorEffect="non-scaling-stroke">
+          <title>{`${labels[i]}: ${v}`}</title>
+        </circle>
+      ))}
+    </svg>
+  );
+}

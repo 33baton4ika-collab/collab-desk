@@ -5,8 +5,20 @@ import { computeFunnel } from "@/lib/funnel/compute";
 import { weekStats } from "@/lib/telegram/summary";
 import { DEFAULT_TZ, addDays, isoDay } from "@/lib/time";
 
+const WEEKS = 8;
+
+/** Counts per 7-day window, oldest first; the last window ends now. */
+export function weeklyCounts(times: Date[], now: Date, weeks = WEEKS): number[] {
+  const out = Array<number>(weeks).fill(0);
+  for (const t of times) {
+    const back = Math.floor((now.getTime() - t.getTime()) / (7 * 86_400_000));
+    if (back >= 0 && back < weeks) out[weeks - 1 - back]++;
+  }
+  return out;
+}
+
 export async function getDashboard(db: DB, workspaceId: string, now = new Date(), tz = DEFAULT_TZ) {
-  const [bl, history, followups, queue, failedStats, recent, week, review] = await Promise.all([
+  const [bl, history, followups, queue, failedStats, recent, week, review, replyTimes] = await Promise.all([
     db.select({ id: bloggers.id, status: bloggers.status }).from(bloggers).where(eq(bloggers.workspaceId, workspaceId)),
     db
       .select({ bloggerId: statusHistory.bloggerId, toStatus: statusHistory.toStatus })
@@ -48,6 +60,12 @@ export async function getDashboard(db: DB, workspaceId: string, now = new Date()
       .where(and(eq(messages.workspaceId, workspaceId), eq(messages.status, "needs_review")))
       .orderBy(desc(messages.createdAt))
       .limit(3),
+    // replies over the last 8 weeks, for the trend line on the headline card
+    db
+      .select({ at: statusHistory.at })
+      .from(statusHistory)
+      .innerJoin(bloggers, eq(statusHistory.bloggerId, bloggers.id))
+      .where(and(eq(bloggers.workspaceId, workspaceId), eq(statusHistory.toStatus, "replied"), gte(statusHistory.at, addDays(now, -7 * WEEKS)), lte(statusHistory.at, now))),
   ]);
 
   const funnel = computeFunnel(bl, history);
@@ -62,6 +80,8 @@ export async function getDashboard(db: DB, workspaceId: string, now = new Date()
       replyRate: reached.sent ? reached.replied / reached.sent : null,
       agreed: reached.agreed,
     },
+    repliesByWeek: weeklyCounts(replyTimes.map((r) => r.at), now),
+    published: reached.published ?? 0,
     followups,
     queue: {
       drafts: queue.find((q) => q.status === "draft")?.n ?? 0,

@@ -5,62 +5,52 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
-export type NavCounts = { bloggers?: number; queue?: number };
+export type NavCounts = { bloggers?: number; queue?: number; review?: number };
 
-const GROUPS: { label: string; items: { href: string; label: string; icon: LucideIcon; count?: keyof NavCounts }[] }[] = [
-  {
-    label: "Аутріч",
-    items: [
-      { href: "/", label: "Дашборд", icon: LayoutGrid },
-      { href: "/bloggers", label: "Блогери", icon: Users, count: "bloggers" },
-      { href: "/queue", label: "Черга схвалення", icon: MailCheck, count: "queue" },
-    ],
-  },
-  {
-    label: "Аналітика",
-    items: [
-      { href: "/analytics", label: "Хто відповідає", icon: BarChart3 },
-      { href: "/report", label: "Звіт", icon: FileText },
-    ],
-  },
-  {
-    label: "Дані",
-    items: [
-      { href: "/import", label: "Імпорт", icon: Upload },
-      { href: "/settings", label: "Налаштування", icon: Settings },
-    ],
-  },
+const ITEMS: { href: string; label: string; icon: LucideIcon; badge?: keyof NavCounts }[] = [
+  { href: "/", label: "Дашборд", icon: LayoutGrid },
+  { href: "/bloggers", label: "Блогери", icon: Users, badge: "bloggers" },
+  { href: "/queue", label: "Черга схвалення", icon: MailCheck, badge: "queue" },
+  { href: "/analytics", label: "Хто відповідає", icon: BarChart3 },
+  { href: "/report", label: "Звіт", icon: FileText },
+  { href: "/import", label: "Імпорт", icon: Upload },
+  { href: "/settings", label: "Налаштування", icon: Settings },
 ];
 
+/** Icon rail: a label pops out on hover/focus; the name is always in aria-label. */
 function Links({ path, counts }: { path: string | null; counts: NavCounts }) {
   return (
-    <nav aria-label="Головне меню" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:gap-4 md:overflow-visible md:px-0 md:pb-0">
-      {GROUPS.map((g) => (
-        <div key={g.label} className="flex gap-1 md:flex-col md:gap-0.5">
-          <div className="hidden px-3 pb-1 text-xs text-ink-2 md:block">{g.label}</div>
-          {g.items.map((i) => {
-            const active = path !== null && (i.href === "/" ? path === "/" : path.startsWith(i.href));
-            const n = i.count ? counts[i.count] : undefined;
-            const Icon = i.icon;
-            return (
-              <Link
-                key={i.href}
-                href={i.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors ${
-                  active ? "bg-ink font-medium text-surface" : "text-ink hover:bg-surface-2"
-                }`}
-              >
-                <Icon aria-hidden size={18} strokeWidth={1.8} />
-                <span className="flex-1">{i.label}</span>
-                {n !== undefined && n > 0 && (
-                  <span className={`hidden text-xs tabular-nums md:inline ${active ? "text-surface/70" : "text-ink-2"}`}>{n}</span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+    <nav aria-label="Головне меню" className="flex min-w-0 flex-1 gap-1 overflow-x-auto md:flex-none md:flex-col md:items-center md:gap-2 md:overflow-visible">
+      {ITEMS.map((i) => {
+        const active = path !== null && (i.href === "/" ? path === "/" : path.startsWith(i.href));
+        const n = i.badge ? counts[i.badge] : undefined;
+        const label = n ? `${i.label}: ${n}` : i.label;
+        const Icon = i.icon;
+        return (
+          <Link
+            key={i.href}
+            href={i.href}
+            aria-label={label}
+            aria-current={active ? "page" : undefined}
+            className={`group relative grid size-10 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70 ${
+              active ? "bg-white/12 text-white" : "text-white/55 hover:bg-white/8 hover:text-white"
+            }`}
+          >
+            {active && <span aria-hidden className="absolute -left-2 hidden h-5 w-[3px] rounded-full bg-white md:block" />}
+            <Icon aria-hidden size={19} strokeWidth={1.8} />
+            {i.href === "/queue" && !!counts.review && (
+              <span aria-hidden className="absolute right-1.5 top-1.5 size-2 rounded-full bg-cream ring-2 ring-rail" />
+            )}
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-full z-20 ml-3 hidden whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#111] shadow-lg md:group-hover:block md:group-focus-visible:block"
+            >
+              {i.label}
+              {n ? <span className="ml-1.5 text-[#6b6d75]">{n}</span> : null}
+            </span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

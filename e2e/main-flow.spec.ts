@@ -3,9 +3,10 @@ import { expect, test } from "@playwright/test";
 test("a visitor gets a private sandbox with the synthetic demo and sees the funnel", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/^(Доброго ранку|Доброго дня|Доброго вечора|Доброї ночі), Аня$/)).toBeVisible();
-  await expect(page.getByText("синтетичні", { exact: true })).toBeVisible();
+  await expect(page.getByText(/дані синтетичні/)).toBeVisible();
   await expect(page.getByText("Блогерів у базі")).toBeVisible();
-  await expect(page.getByText("Частка відповідей")).toBeVisible();
+  await expect(page.getByText(/^частка відповідей/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Темна|Світла) тема$/ })).toBeVisible();
   await expect(page.getByRole("list").filter({ hasText: "Інтеграція вийшла" })).toBeVisible();
   const cookies = await page.context().cookies();
   expect(cookies.find((c) => c.name === "cd_ws")?.httpOnly).toBe(true);
