@@ -36,7 +36,7 @@ test("import the sample sheet: duplicates and bad rows are explained, not import
 
 test("mark a reply with one click: status, history and follow-ups update", async ({ page }) => {
   await page.goto("/bloggers?status=sent");
-  await page.getByRole("table").getByRole("link").first().click();
+  await page.locator("tbody a").first().click();
   await expect(page.getByText("Етап розмови")).toBeVisible();
   await page.getByRole("button", { name: "Відповів ↩" }).click();
   await expect(page.getByRole("button", { name: "Домовились" })).toBeVisible();
