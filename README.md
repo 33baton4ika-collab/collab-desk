@@ -6,7 +6,7 @@
 
 Collab Desk is a working tool for a marketing team that negotiates collaborations with bloggers: it imports contacts without duplicates, collects channel stats, writes personalised first messages and follow-ups with AI **and checks them before a human approves**, tracks the funnel, and finds out who actually replies.
 
-![Main flow: dashboard → blogger card → approval queue → analytics](docs/demo.gif)
+![Main flow: dashboard → blogger card → one-click message → approval queue → analytics](docs/demo.gif)
 
 ## The problem
 
@@ -28,6 +28,7 @@ These are estimates from explicit per-action assumptions (`src/lib/analytics/eff
 - **Stats**: YouTube via the official Data API; Telegram channels from the public `t.me/s/<channel>` preview with Playwright on a weekly GitHub Actions schedule (and an instant "refresh" button). Instagram and TikTok are **not** scraped (platform rules) — numbers are typed in. Every failed refresh is stored with a reason and shown on the dashboard.
 - **AI letters with checks**: templates with variables + an AI-written personal line, then five rule checks and a second AI pass that hunts for invented facts. Anything flagged goes to manual review with the reason. **Nothing is sent without a human approving it.**
 - **Sending** via Resend with idempotency keys, delivery/open/click webhooks (signature-checked), funnel statuses, one-click "replied".
+- **Send in one click per channel**: next to each blogger sit their channels — email, the platform DM (Telegram, Instagram, TikTok), and any other contact such as a manager's Telegram. Clicking one writes the next letter if there is none yet (first letter → reminder 1 → reminder 2) and runs it through the same checks. Email opens a ready letter in the mail app, so you only press Send; for a DM the text is copied without the subject and trimmed by whole paragraphs to the platform's limit (Instagram: 1,000 characters), keeping the sign-off. A ✓ records "sent via this channel" and moves the funnel — that tick is the human approval. Flagged letters are never handed out, and a reminder is not offered before the quiet period ends.
 - **Follow-ups**: no reply N days after the last touch → reminder (max 2) → "no response". A daily cron builds today's queue; reminders go through the same AI + checks + approval.
 - **Analytics "who replies"** by niche, audience size, platform, template, weekday and time of day — with sample sizes and confidence intervals — plus an explainable "who to write first" score and a weekly report for a manager.
 - **Telegram bot** (webhook): "blogger replied", a morning digest, `/today`, `/stats`, `/approve`.
@@ -152,7 +153,7 @@ PGlite allows one process at a time: stop `npm run dev` before `npm run db:migra
 ## Tests
 
 ```bash
-npm test            # 257 unit/integration tests (Vitest, real Postgres via PGlite)
+npm test            # 270 unit/integration tests (Vitest, real Postgres via PGlite)
 npm run test:e2e    # 7 Playwright end-to-end tests on a production build
 npm run typecheck && npm run lint
 ```
