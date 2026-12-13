@@ -13,8 +13,8 @@ describe("demo sandboxes", () => {
     const [a, b] = [ra.id, rb.id];
 
     const count = async (ws: string) => db.$count(bloggers, eq(bloggers.workspaceId, ws));
-    expect(await count(a)).toBe(180);
-    expect(await count(b)).toBe(180);
+    expect(await count(a)).toBe(200);
+    expect(await count(b)).toBe(200);
 
     // editing one sandbox does not touch the other
     await db.update(bloggers).set({ notes: "змінено" }).where(eq(bloggers.workspaceId, a));

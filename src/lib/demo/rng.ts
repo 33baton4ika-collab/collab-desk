@@ -29,6 +29,19 @@ export class Rng {
   logUniform(min: number, max: number): number {
     return Math.round(Math.exp(Math.log(min) + this.next() * (Math.log(max) - Math.log(min))));
   }
+  /**
+   * Fisher–Yates shuffle with exactly n-1 random draws. Never use sort(() => rng() - 0.5):
+   * how often sort calls the comparator depends on the JS engine, so the random stream (and the
+   * whole "deterministic" demo) would differ between Node versions — it did, between local and Vercel.
+   */
+  shuffle<T>(xs: readonly T[]): T[] {
+    const a = [...xs];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(this.next() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
   uuid(): string {
     const h = () => Math.floor(this.next() * 0x10000).toString(16).padStart(4, "0");
     return `${h()}${h()}-${h()}-4${h().slice(1)}-${((8 + this.int(0, 3)).toString(16))}${h().slice(1)}-${h()}${h()}${h()}`;

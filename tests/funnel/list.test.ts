@@ -23,11 +23,11 @@ describe("listBloggers", () => {
     ws = r.id;
   });
 
-  it("paginates 180 demo bloggers by 50", async () => {
+  it("paginates 200 demo bloggers by 50", async () => {
     const r = await listBloggers(db, ws, parseListParams({ page: "4" }));
-    expect(r.total).toBe(180);
+    expect(r.total).toBe(200);
     expect(r.pages).toBe(4);
-    expect(r.rows).toHaveLength(30);
+    expect(r.rows).toHaveLength(50);
   });
 
   it("filters by status and platform together", async () => {
@@ -37,7 +37,7 @@ describe("listBloggers", () => {
 
   it("searches name/handle case-insensitively and treats % and _ literally", async () => {
     const r = await listBloggers(db, ws, parseListParams({ q: "DEMO_" }));
-    expect(r.total).toBe(180); // all handles start with demo_
+    expect(r.total).toBe(200); // all handles start with demo_
     expect((await listBloggers(db, ws, parseListParams({ q: "%" }))).total).toBe(0);
   });
 

@@ -32,8 +32,8 @@ describe("demo generator", () => {
     expect(JSON.stringify(generateDemo({ now: NOW, workspaceId: WS }))).toBe(JSON.stringify(data));
   });
 
-  it("has the planned volume: 180 bloggers, ~3 months of history", () => {
-    expect(data.bloggers).toHaveLength(180);
+  it("has the planned volume: 200 bloggers, ~3 months of history", () => {
+    expect(data.bloggers).toHaveLength(200);
     const sent = data.messages.filter((m) => m.status === "sent");
     expect(sent.length).toBeGreaterThan(250);
     const oldest = Math.min(...sent.map((m) => m.sentAt!.getTime()));
@@ -112,7 +112,7 @@ describe("demo generator", () => {
     const db = await createTestDb();
     await db.insert(workspaces).values({ id: WS, kind: "seed", name: "Demo", settings: DEMO_SETTINGS });
     await insertDemo(db, data);
-    expect(await db.$count(bloggers)).toBe(180);
+    expect(await db.$count(bloggers)).toBe(200);
     expect(await db.$count(messages)).toBe(data.messages.length);
   });
 });

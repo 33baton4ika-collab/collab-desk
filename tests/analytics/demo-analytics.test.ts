@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 describe("analytics on the demo data rediscovers the hidden patterns", () => {
   it("analyses only letters whose follow-up cycle is over; fresh ones wait", () => {
-    expect(a.overall.n + a.pending.n).toBe(150);
+    expect(a.overall.n + a.pending.n).toBe(170);
     expect(a.pending.n).toBeGreaterThan(0);
     expect(a.pending.days).toBe(15);
     expect(a.overall.low).toBeLessThan(a.overall.rate);

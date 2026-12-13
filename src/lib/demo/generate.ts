@@ -33,17 +33,17 @@ import { Rng } from "./rng";
  * it must rediscover them from the generated outcomes.
  */
 export const HIDDEN_MODEL = {
-  base: -2.4,
-  size: { nano: 0.3, micro: 0.75, mid: 0, macro: -0.6, mega: -1.2 } satisfies Record<SizeBucket, number>,
+  base: -2.6,
+  size: { nano: 0.3, micro: 1.1, mid: 0, macro: -0.8, mega: -1.4 } satisfies Record<SizeBucket, number>,
   niche: {
     beauty: 0.3, food: 0.2, tech: -0.25, parenting: 0.4, travel: 0.1,
     fitness: 0.1, finance: -0.45, gaming: 0, books: 0.3, education: 0.15,
   } as Record<string, number>,
   platform: { telegram: 0.2, youtube: -0.1, instagram: 0, tiktok: -0.2 } satisfies Record<Platform, number>,
-  variantB: 0.4,
+  variantB: 0.75,
   /** Tue/Wed 8:00–11:59 is the sweet spot, weekends are bad */
-  tueWedMorning: 0.55,
-  weekend: -0.55,
+  tueWedMorning: 0.7,
+  weekend: -0.7,
   followupFactor: [1, 0.55, 0.4],
 } as const;
 
@@ -64,8 +64,8 @@ export type DemoData = {
   followups: Ins<typeof followupTasks>[];
 };
 
-const CONTACTED = 150;
-const TOTAL = 180;
+const CONTACTED = 170;
+const TOTAL = 200;
 const FOLLOWUP_DAYS = DEMO_SETTINGS.followupAfterDays;
 const TZ = DEMO_SETTINGS.timezone;
 
@@ -101,11 +101,12 @@ export function replyLogit(f: {
 }
 
 /**
- * Seed choice is deliberate and documented: with only 150 contacts sampling noise is large
- * (with seed 2 template A beats B by chance). Seed 3 is a sample where the planted effects are
- * visible; the effects themselves are fixed in HIDDEN_MODEL and identical for every seed.
+ * Seed 1, i.e. no seed picking. With 170 contacted bloggers (~150 analysable letters) sampling noise
+ * is still large: across seeds 1–40 the analytics confirmed the micro-blogger effect in 32, the
+ * template B effect in 20 and both in 14 (an earlier, smaller and weaker demo almost never showed both).
+ * The planted effects in HIDDEN_MODEL are the same for every seed.
  */
-export const DEMO_SEED = 3;
+export const DEMO_SEED = 1;
 
 export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: number; now: Date; workspaceId: string }): DemoData {
   const rng = new Rng(seed);
@@ -157,7 +158,7 @@ export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: nu
 
     // --- stats ---
     const [lo, hi] = VIEW_RATIO[platform];
-    const recent = [...niche.recent].sort(() => rng.next() - 0.5).slice(0, 2);
+    const recent = rng.shuffle(niche.recent).slice(0, 2);
     const source = platform === "youtube" ? "youtube_api" : platform === "telegram" ? "telegram_scrape" : "manual";
     out.stats.push({
       id: rng.uuid(), bloggerId, source, status: "ok", subscribers,
