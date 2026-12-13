@@ -16,6 +16,25 @@ export type SheetsResult =
 
 /** The key is not allowed to call the Sheets API (API disabled or not in the key's restrictions). */
 class ApiNotAllowed extends Error {}
+/** Any other API refusal: try the public CSV export before giving up, and keep Google's reason. */
+class ApiFailed extends Error {
+  constructor(public status: number, public reason: string) {
+    super(reason);
+  }
+}
+
+const OFFICE_FILE =
+  "це файл Excel (.xlsx), який лише відкрито в Google Таблицях. Відкрийте його і виберіть «Файл → Зберегти як Google Таблиці», потім вставте посилання на нову таблицю";
+
+/** Google's own message from an error response, if there is one. */
+async function googleReason(res: Response): Promise<string> {
+  const body = await res.text().catch(() => "");
+  try {
+    return (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? body.slice(0, 200);
+  } catch {
+    return body.slice(0, 200);
+  }
+}
 
 export function parseSheetUrl(raw: string): SheetRef | null {
   let url: URL;
@@ -44,15 +63,25 @@ export async function fetchSheet(
   if (!ref) {
     return { ok: false, error: "це не схоже на посилання на Google Таблицю (docs.google.com/spreadsheets/d/…)" };
   }
+  // "rtpof=true" is how Drive marks an uploaded Office file opened in the Sheets editor
+  const officeHint = /[?&]rtpof=true/.test(rawUrl);
   try {
     if (!apiKey) return await viaCsvExport(ref, fetchImpl);
     try {
       return await viaApi(ref, apiKey, fetchImpl);
     } catch (e) {
-      if (!(e instanceof ApiNotAllowed)) throw e;
-      // say why, then still try the public CSV export so the user is not blocked
+      if (e instanceof ApiNotAllowed) {
+        // say why, then still try the public CSV export so the user is not blocked
+        const r = await viaCsvExport(ref, fetchImpl);
+        return r.ok ? { ...r, note: "Ключу Google не дозволено Sheets API (увімкніть «Google Sheets API» в Google Cloud і додайте його в обмеження ключа). Таблицю прочитано через публічний CSV-експорт." } : r;
+      }
+      if (!(e instanceof ApiFailed)) throw e;
+      console.warn("[sheets] API refused", e.status, e.reason);
+      const office = officeHint || /not supported for this document/i.test(e.reason);
       const r = await viaCsvExport(ref, fetchImpl);
-      return r.ok ? { ...r, note: "Ключу Google не дозволено Sheets API (увімкніть «Google Sheets API» в Google Cloud і додайте його в обмеження ключа). Таблицю прочитано через публічний CSV-експорт." } : r;
+      if (r.ok) return { ...r, note: "Sheets API не прочитав таблицю, тому її прочитано через публічний CSV-експорт." };
+      if (office) return { ok: false, error: OFFICE_FILE };
+      return { ok: false, error: `Google не віддав таблицю (${e.status}: ${e.reason}). Перевірте доступ «Усі, хто має посилання — читач»` };
     }
   } catch (e) {
     console.error("[sheets] fetch failed", e);
@@ -70,7 +99,7 @@ async function viaApi(ref: SheetRef, key: string, f: Fetch): Promise<SheetsResul
     return { ok: false, error: NOT_SHARED };
   }
   if (meta.status === 404) return { ok: false, error: NOT_SHARED };
-  if (!meta.ok) return { ok: false, error: `Google Sheets API відповів помилкою ${meta.status}` };
+  if (!meta.ok) throw new ApiFailed(meta.status, await googleReason(meta));
 
   const { sheets = [] } = (await meta.json()) as { sheets?: { properties: { sheetId: number; title: string } }[] };
   const sheet = ref.gid ? sheets.find((s) => String(s.properties.sheetId) === ref.gid) : sheets[0];
@@ -78,7 +107,7 @@ async function viaApi(ref: SheetRef, key: string, f: Fetch): Promise<SheetsResul
 
   const range = encodeURIComponent(`'${sheet.properties.title.replace(/'/g, "''")}'`);
   const res = await f(`${base}/values/${range}?valueRenderOption=FORMATTED_VALUE&key=${encodeURIComponent(key)}`);
-  if (!res.ok) return { ok: false, error: `Google Sheets API відповів помилкою ${res.status}` };
+  if (!res.ok) throw new ApiFailed(res.status, await googleReason(res));
   const { values = [] } = (await res.json()) as { values?: string[][] };
   return { ok: true, via: "sheets_api", table: tableFromMatrix(values) };
 }
@@ -89,5 +118,6 @@ async function viaCsvExport(ref: SheetRef, f: Fetch): Promise<SheetsResult> {
   // a private sheet redirects to the Google sign-in page and answers with HTML
   const type = res.headers.get("content-type") ?? "";
   if (!res.ok || !type.includes("text/csv")) return { ok: false, error: NOT_SHARED };
+  // an empty-looking export of an Office file still says text/csv; parseCsv reports "no rows" then
   return { ok: true, via: "csv_export", table: parseCsv(await res.text()) };
 }

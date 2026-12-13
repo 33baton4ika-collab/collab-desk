@@ -50,6 +50,33 @@ describe("fetchSheet via Sheets API", () => {
     expect(!r.ok && r.error).toContain("Усі, хто має посилання");
   });
 
+  it("a 400 from the API is not a dead end: it falls back to the CSV export", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const f = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ error: { code: 400, message: "Request contains an invalid argument.", status: "INVALID_ARGUMENT" } }, 400))
+      .mockResolvedValueOnce(new Response("name,link\nОля,t.me/olga\n", { headers: { "content-type": "text/csv" } }));
+    const r = await fetchSheet(URL_GID, { apiKey: "k", fetchImpl: f });
+    expect(r.ok && r.via).toBe("csv_export");
+  });
+
+  it("an uploaded Excel file gets told how to convert it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const f = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ error: { code: 400, message: "This operation is not supported for this document", status: "FAILED_PRECONDITION" } }, 400))
+      .mockResolvedValueOnce(new Response("<html>", { status: 400, headers: { "content-type": "text/html" } }));
+    const r = await fetchSheet(`${URL_GID}&rtpof=true`, { apiKey: "k", fetchImpl: f });
+    expect(!r.ok && r.error).toContain("Зберегти як Google Таблиці");
+  });
+
+  it("any other refusal shows Google's own reason, not a bare status code", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const f = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ error: { code: 400, message: "API key not valid. Please pass a valid API key." } }, 400))
+      .mockResolvedValueOnce(new Response("<html>", { status: 401, headers: { "content-type": "text/html" } }));
+    const r = await fetchSheet(URL_GID, { apiKey: "k", fetchImpl: f });
+    expect(!r.ok && r.error).toContain("API key not valid");
+  });
+
   it("turns network failures into a readable error", async () => {
     const f = vi.fn<typeof fetch>().mockRejectedValueOnce(new TypeError("fetch failed"));
     vi.spyOn(console, "error").mockImplementation(() => {});
