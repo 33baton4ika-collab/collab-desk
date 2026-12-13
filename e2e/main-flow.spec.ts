@@ -76,8 +76,11 @@ test("flagged letter: the fix is shown as before/after and approved in one click
   await expect(page.getByRole("heading", { name: /Знайдено помилки/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Схвалені, чекають відправки/ })).toHaveCount(0);
   await expect(page.getByText("Лист після виправлення: усі перевірки пройдено").first()).toBeVisible();
+  const heading = page.getByRole("heading", { name: /Знайдено помилки \(\d+\)/ });
+  const before = Number((await heading.textContent())!.match(/\((\d+)\)/)![1]);
   await page.getByRole("button", { name: "Схвалити виправлений лист" }).first().click();
-  await expect(page.getByText("Виправлений лист схвалено.")).toBeVisible();
+  // the approved letter leaves this tab and moves to "approved"
+  await expect(page.getByRole("heading", { name: `▲Знайдено помилки (${before - 1})` })).toBeVisible();
 });
 
 test("analytics shows sample sizes and only confirmed patterns", async ({ page }) => {
