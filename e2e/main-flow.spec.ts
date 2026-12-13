@@ -1,5 +1,24 @@
 import { expect, test } from "@playwright/test";
 
+// the first-visit intro covers the page; every test except the intro's own starts as a returning visitor
+test.beforeEach(async ({ page }, info) => {
+  if (!info.title.startsWith("welcome")) await page.addInitScript(() => localStorage.setItem("cd-welcome-seen", "1"));
+});
+
+test("welcome intro: shown on the first visit, walked through, not shown again", async ({ page }) => {
+  await page.goto("/");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Добрий день!" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Далі: як тут усе влаштовано" }).click();
+  for (let i = 0; i < 5; i++) await dialog.getByRole("button", { name: "Далі", exact: true }).click();
+  await expect(dialog.getByText("Не переживайте, якщо щось забудете")).toBeVisible();
+  await dialog.getByRole("button", { name: "Почати" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Аутріч до блогерів" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("a visitor gets a private sandbox with the synthetic demo and sees the funnel", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Аутріч до блогерів" })).toBeVisible();
@@ -45,11 +64,20 @@ test("mark a reply with one click: status, history and follow-ups update", async
 
 test("approval queue: flagged letters stay, clean ones are approved and 'sent' (simulated in the demo)", async ({ page }) => {
   await page.goto("/queue");
-  await expect(page.getByText(/На ручній перевірці \(\d+\)/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Знайдено помилки \(\d+\)/ })).toBeVisible();
   await page.getByRole("button", { name: /Схвалити всі, що пройшли перевірку \(10\)/ }).click();
   await expect(page.getByText("Схвалено листів: 10. Листи з зауваженнями не чіпали.")).toBeVisible();
   await page.getByRole("button", { name: /Надіслати схвалені \(10\)/ }).click();
   await expect(page.getByText(/Демо: 10 лист\(ів\) «відправлено» без реальної пошти/)).toBeVisible();
+});
+
+test("flagged letter: the fix is shown as before/after and approved in one click", async ({ page }) => {
+  await page.goto("/queue?show=review");
+  await expect(page.getByRole("heading", { name: /Знайдено помилки/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Схвалені, чекають відправки/ })).toHaveCount(0);
+  await expect(page.getByText("Лист після виправлення: усі перевірки пройдено").first()).toBeVisible();
+  await page.getByRole("button", { name: "Схвалити виправлений лист" }).first().click();
+  await expect(page.getByText("Виправлений лист схвалено.")).toBeVisible();
 });
 
 test("analytics shows sample sizes and only confirmed patterns", async ({ page }) => {

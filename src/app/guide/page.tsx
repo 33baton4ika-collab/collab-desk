@@ -1,3 +1,4 @@
+import { ReopenWelcome } from "@/components/welcome-tour";
 import { BarChart3, BookOpen, Check, FileText, LayoutGrid, MailCheck, MessageSquareText, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
@@ -24,7 +25,7 @@ const STAGE_HELP: Record<(typeof FUNNEL_STAGES)[number] | (typeof EXIT_STATUSES)
 const TOUR = [
   { icon: LayoutGrid, href: "/", title: "Дашборд", text: "Головне за тиждень: скільки відповіли й домовились, воронка від «Новий» до «Інтеграція вийшла», кому сьогодні пора нагадати. Дзвіночок угорі показує, що чекає на вас." },
   { icon: Users, href: "/bloggers?status=new", title: "Напишіть першому блогеру", text: "Відкрийте будь-кого зі статусом «Новий». У блоці «Написати» натисніть 💬 біля пошти: ШІ напише лист і перевірить його, текст скопіюється. Іконка пошти копіює адресу. Після відправки натисніть «✓ написала», і блогер перейде в «Надіслано»." },
-  { icon: MailCheck, href: "/queue", title: "Листи на перевірку", text: "Тут листи, які ШІ написав пачкою. Угорі ті, де перевірки знайшли проблему (з поясненням). «Схвалити всі» не чіпає проблемні листи. Потім «Надіслати схвалені»: у демо це імітація, нікому нічого не йде." },
+  { icon: MailCheck, href: "/queue", title: "Листи на перевірку", text: "Тут листи, які ШІ написав пачкою. Якщо перевірка знайшла помилку, програма сама її виправляє і показує «було → стало»: вам лишається «Схвалити виправлений лист». Вкладки вгорі перемикають категорії. Потім «Надіслати схвалені»: у демо це імітація, нікому нічого не йде." },
   { icon: Users, href: "/bloggers?status=replied", title: "Ведіть розмову", text: "Відкрийте блогера, який відповів. У «Журналі спілкування» видно, що вже обговорили; додайте свій запис і наступний крок. Кнопки «Домовились», «Інтеграція вийшла» рухають воронку, «Повернути» скасовує помилкове натискання." },
   { icon: BarChart3, href: "/analytics", title: "Хто відповідає", text: "Кому писати першим: частка відповідей за розміром аудиторії, нішею, платформою, шаблоном листа, днем і годиною. Показано лише ті закономірності, які витримують статистичну перевірку, з розміром вибірки." },
   { icon: FileText, href: "/report", title: "Звіт для керівника", text: "Одна кнопка: числа за тиждень і три висновки. Текст складено з порахованих фактів, ШІ тут нічого не вигадує." },
@@ -36,7 +37,8 @@ export default function GuidePage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6">
       <header className="space-y-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-xs font-medium text-cream-ink"><BookOpen aria-hidden size={13} /> Інструкція · 5 хвилин</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-xs font-medium text-cream-ink"><BookOpen aria-hidden size={13} /> Інструкція · 5 хвилин</span>{" "}
+        <ReopenWelcome />
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Collab Desk: як це працює</h1>
         <p className="max-w-2xl text-ink-2">Сервіс для маркетолога, який домовляється з блогерами про рекламні інтеграції. Нижче: яку задачу він розв’язує, що ви побачите в демо і куди натиснути.</p>
       </header>

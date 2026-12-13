@@ -40,7 +40,7 @@ export function formatToday(t: Awaited<ReturnType<typeof todaySummary>>): string
   const lines: string[] = [];
   if (t.followupsDue) lines.push(`• ${t.followupsDue} ${plural(t.followupsDue, "нагадування", "нагадування", "нагадувань")} пора підготувати`);
   if (t.drafts) lines.push(`• ${t.drafts} ${plural(t.drafts, "лист чекає", "листи чекають", "листів чекають")} схвалення`);
-  if (t.needsReview) lines.push(`• ${t.needsReview} на ручній перевірці (перевірки знайшли проблеми)`);
+  if (t.needsReview) lines.push(`• ${t.needsReview} з помилками: виправлення чекає схвалення`);
   if (t.approved) lines.push(`• ${t.approved} ${plural(t.approved, "схвалений лист чекає", "схвалені листи чекають", "схвалених листів чекають")} відправки`);
   if (t.statsFailed) lines.push(`• статистика ${t.statsFailed} ${plural(t.statsFailed, "блогера", "блогерів", "блогерів")} не оновилась`);
   return lines.length ? `<b>Сьогодні</b>\n${lines.join("\n")}` : "<b>Сьогодні</b>\nНічого термінового. 🎉";

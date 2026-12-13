@@ -16,7 +16,8 @@ export default function AnalyticsPage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Хто відповідає</h1>
         <p className="max-w-2xl text-sm text-ink-2">
-          Частка відповідей на перші листи в різних групах. Для кожної групи показано розмір вибірки і 95% довірчий інтервал.
+          Яка частка блогерів відповіла на перший лист, з розбивкою за платформою, нішею, часом відправки тощо. Біля відсотка є
+          «реальний діапазон»: на невеликій кількості листів відсоток неточний, і справжнє значення майже напевно лежить у цих межах.
           Групи, де менше {MIN_N} листів, позначені порожнім кружком: висновків із них не робимо.
         </p>
       </header>
@@ -40,10 +41,10 @@ async function Analytics() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Перших листів у аналізі" value={a.overall.n} sub={a.pending.n ? `ще ${a.pending.n} чекають відповіді (молодші ${a.pending.days} днів)` : undefined} />
-        <Stat label="Відповіли" value={fmtPct(a.overall.rate)} sub={`95%: ${fmtPct(a.overall.low)}–${fmtPct(a.overall.high)}`} />
-        <Stat label="Найкращий час" value={<span className="text-base">{a.bestSlot?.label ?? "мало даних"}</span>} sub={a.bestSlot ? `${fmtPct(a.bestSlot.rate)} з ${a.bestSlot.n}, нижня межа ${fmtPct(a.bestSlot.low)}` : undefined} />
-        <Stat label="Якість скорингу (AUC)" value={a.model.cvAuc.toFixed(2)} sub="0,5 — навмання, 1 — ідеально" />
+        <Stat label="Перших листів у аналізі" value={a.overall.n} sub={a.pending.n ? `ще ${a.pending.n} надіслано менше ніж ${a.pending.days} днів тому: відповідь ще може прийти, тому їх поки не рахуємо` : undefined} />
+        <Stat label="Відповіли" value={fmtPct(a.overall.rate)} sub={`реальний діапазон: від ${fmtPct(a.overall.low)} до ${fmtPct(a.overall.high)}`} />
+        <Stat label="Найкращий час" value={<span className="text-base">{a.bestSlot?.label ?? "мало даних"}</span>} sub={a.bestSlot ? `${fmtPct(a.bestSlot.rate)} відповідей на ${a.bestSlot.n} листах; навіть у гіршому разі ${fmtPct(a.bestSlot.low)}` : undefined} />
+        <Stat label="Як точно вгадуємо, хто відповість" value={a.model.cvAuc.toFixed(2).replace(".", ",")} sub="0,5: як підкинути монетку; 1: без жодної помилки" />
       </div>
 
       <Card title="Що підтверджують дані">

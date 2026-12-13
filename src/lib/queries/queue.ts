@@ -7,8 +7,8 @@ export async function getQueue(db: DB, workspaceId: string) {
     .select({
       id: messages.id, status: messages.status, kind: messages.kind, variant: messages.variant, subject: messages.subject,
       body: messages.body, model: messages.model, reviewReasons: messages.reviewReasons, createdAt: messages.createdAt,
-      sendError: messages.sendError,
-      bloggerId: bloggers.id, bloggerName: bloggers.name, handle: bloggers.handle, platform: bloggers.platform, isSynthetic: bloggers.isSynthetic,
+      sendError: messages.sendError, aiPart: messages.aiPart,
+      bloggerId: bloggers.id, bloggerName: bloggers.name, niche: bloggers.niche, handle: bloggers.handle, platform: bloggers.platform, isSynthetic: bloggers.isSynthetic,
       profileUrl: bloggers.profileUrl, email: bloggers.email, contactOther: bloggers.contactOther,
     })
     .from(messages)

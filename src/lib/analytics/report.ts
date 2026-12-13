@@ -48,7 +48,7 @@ export async function buildWeeklyReport(db: DB, workspaceId: string, analytics: 
     );
   }
   if (analytics.bestSlot) {
-    insights.push(`Найнадійніший час відправки: ${analytics.bestSlot.label} (${pct(analytics.bestSlot.rate)} відповідей, ${analytics.bestSlot.n} листів; навіть нижня межа інтервалу ${pct(analytics.bestSlot.low)}).`);
+    insights.push(`Найнадійніший час відправки: ${analytics.bestSlot.label} (${pct(analytics.bestSlot.rate)} відповідей, ${analytics.bestSlot.n} листів; навіть у гіршому разі ${pct(analytics.bestSlot.low)}).`);
   }
   if (insights.length < 3 && analytics.ranked.length) {
     const top = analytics.ranked[0];

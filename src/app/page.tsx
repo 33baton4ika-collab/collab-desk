@@ -160,8 +160,8 @@ async function Dashboard() {
             </div>
           </Link>
         <Card
-          title="Листи на ручній перевірці"
-          subtitle="Перевірки знайшли проблему й зупинили відправку"
+          title="Знайдено помилки"
+          subtitle="Програма зупинила ці листи, виправила й чекає вашого «Схвалити»"
           action={d.queue.needsReview > 0 ? <Chip tone="accent">{d.queue.needsReview} чекають</Chip> : undefined}
         >
           {d.review.length === 0 ? (
@@ -176,7 +176,7 @@ async function Dashboard() {
                       <div className="truncate text-sm font-medium">{m.name} <span className="font-normal text-ink-2">· {nicheLabel(m.niche) || PLATFORM_LABEL[m.platform]}</span></div>
                       <div className="truncate text-xs text-ink-2">«{m.reasons[0]?.message ?? "потрібна перевірка"}»</div>
                     </div>
-                    <Link href="/queue" className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium">Перевірити</Link>
+                    <Link href="/queue?show=review" className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium">Подивитися</Link>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {m.reasons.slice(0, 2).map((r, i) => (

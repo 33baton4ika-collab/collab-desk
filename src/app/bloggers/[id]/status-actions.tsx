@@ -7,7 +7,13 @@ import { MANUAL_TRANSITIONS, STATUS_LABEL } from "@/lib/funnel/statuses";
 import { changeStatusAction, undoStatusAction } from "./actions";
 
 const PRIMARY: BloggerStatus[] = ["replied", "agreed", "published"];
-const LABEL: Partial<Record<BloggerStatus, string>> = { replied: "Відповів ↩", agreed: "Домовились ✓", published: "Інтеграція вийшла ★" };
+const LABEL: Partial<Record<BloggerStatus, string>> = {
+  replied: "Відповів ↩",
+  agreed: "Домовились ✓",
+  published: "Інтеграція вийшла ★",
+  declined: "Відмовився",
+  no_response: "Так і не відповів",
+};
 
 /** Forward buttons for the next stage, and "back" that undoes the last manual click. */
 export function StatusActions({ bloggerId, status, undo }: { bloggerId: string; status: BloggerStatus; undo: BloggerStatus | null }) {
@@ -18,7 +24,8 @@ export function StatusActions({ bloggerId, status, undo }: { bloggerId: string; 
   return (
     <div className="space-y-3">
       {options.length > 0 && (
-        <form action={action} className="flex flex-wrap gap-2">
+        <form action={action} className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-ink-2">Що сталося:</span>
           <input type="hidden" name="bloggerId" value={bloggerId} />
           {options.map((to) => (
             <button

@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { bloggers, messageChecks, messages, statusHistory, type WorkspaceSettings } from "@/db/schema";
+import { proposeFix } from "./autofix";
 import { runRuleChecks } from "./checks";
 
 type Result = { ok: true; count?: number } | { ok: false; error: string };
@@ -81,4 +82,34 @@ export async function editMessage(
     await tx.insert(messageChecks).values(checks.map((c) => ({ messageId: id, check: c.check, passed: c.passed, detail: c.detail, raw: { editedByHuman: true }, at: now })));
   });
   return { ok: true, status };
+}
+
+/**
+ * Approve the automatically corrected version of a flagged letter. The fix is computed again here,
+ * from the stored letter, so what gets approved is exactly what the checks accept.
+ */
+export async function approveFixed(
+  db: DB,
+  ws: { id: string; settings: WorkspaceSettings },
+  id: string,
+  now = new Date(),
+): Promise<Result> {
+  const m = await own(db, ws.id, id);
+  if (!m) return { ok: false, error: "Лист не знайдено" };
+  if (m.status !== "needs_review") return { ok: false, error: "Цей лист уже не на перевірці" };
+  const [b] = await db.select().from(bloggers).where(eq(bloggers.id, m.bloggerId));
+  const ctx = { blogger: b, settings: ws.settings, kind: m.kind };
+  const fix = proposeFix({ subject: m.subject, body: m.body, reasons: m.reviewReasons, aiPart: m.aiPart, ctx });
+  if (!fix) return { ok: false, error: "Автоматично виправити цей лист не вийшло" };
+  const checks = runRuleChecks(fix.subject, fix.body, ctx);
+  await db.transaction(async (tx) => {
+    await tx
+      .update(messages)
+      .set({ subject: fix.subject, body: fix.body, status: "approved", approvedAt: now, reviewReasons: [] })
+      .where(eq(messages.id, id));
+    await tx.insert(messageChecks).values(
+      checks.map((c) => ({ messageId: id, check: c.check, passed: c.passed, detail: c.detail, raw: { autoFixed: fix.changes }, at: now })),
+    );
+  });
+  return { ok: true };
 }

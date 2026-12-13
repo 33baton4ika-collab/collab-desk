@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bloggers, followupTasks, statusHistory, workspaces, type BloggerStatus } from "@/db/schema";
-import { changeStatus } from "@/lib/funnel/change-status";
+import { bloggers, followupTasks, messages, statusHistory, workspaces, type BloggerStatus } from "@/db/schema";
+import { changeStatus, undoLastStatus } from "@/lib/funnel/change-status";
 import { computeFunnel } from "@/lib/funnel/compute";
 import { MANUAL_TRANSITIONS } from "@/lib/funnel/statuses";
 import { createTestDb } from "../helpers/db";
@@ -96,6 +96,18 @@ describe("changeStatus", () => {
   it("does not let one sandbox touch another sandbox's blogger", async () => {
     const { db, other, b } = await setup("sent");
     expect(await changeStatus(db, other.id, b.id, "replied")).toEqual({ ok: false, error: "Блогера не знайдено" });
+  });
+
+  it("a reply before our letter went out withdraws the unsent letter; undo brings it back", async () => {
+    const { db, ws, b } = await setup("message_ready");
+    await db.insert(messages).values({
+      workspaceId: ws.id, bloggerId: b.id, variant: "A", kind: "initial", subject: "s", body: "b", status: "needs_review",
+      reviewReasons: [{ check: "stoplist", message: "x" }],
+    });
+    expect(await changeStatus(db, ws.id, b.id, "replied")).toEqual({ ok: true });
+    expect((await db.select().from(messages))[0].status).toBe("rejected");
+    expect(await undoLastStatus(db, ws.id, b.id)).toMatchObject({ ok: true, to: "message_ready" });
+    expect((await db.select().from(messages))[0]).toMatchObject({ status: "needs_review", sendError: null });
   });
 
   it("is idempotent for a double click", async () => {

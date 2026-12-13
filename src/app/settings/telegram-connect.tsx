@@ -25,7 +25,7 @@ export function TelegramConnect({ connected, configured }: { connected: number; 
         )}
       </div>
       {state.url && (
-        <p className="rounded-full border border-line bg-page p-3">
+        <p className="rounded-[16px] border border-line bg-page p-3">
           Відкрийте посилання і натисніть «Start» у Telegram:{" "}
           <a href={state.url} target="_blank" rel="noopener noreferrer" className="break-all underline">{state.url}</a>
           <span className="mt-1 block text-xs text-ink-2">Посилання одноразове: після підключення ним не зможе скористатися інший чат.</span>

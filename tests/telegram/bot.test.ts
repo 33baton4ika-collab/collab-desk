@@ -75,7 +75,7 @@ describe("commands", () => {
     const [r] = await handleUpdate(db, msg(42, "/today"), { appUrl: APP, now: NOW });
     expect(r.text).toMatch(/нагадуван/);
     expect(r.text).toContain("10 листів чекають схвалення");
-    expect(r.text).toContain("8 на ручній перевірці");
+    expect(r.text).toContain("8 з помилками");
     expect(r.buttons?.[0].url).toBe(openUrl(APP, token, "/queue"));
   });
 

@@ -7,7 +7,7 @@ import { bloggers, followupTasks } from "@/db/schema";
 import { providerFromEnv } from "@/lib/ai";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { generateDraft } from "@/lib/messages/generate";
-import { approveAllPassed, approveMessage, editMessage, rejectMessage } from "@/lib/messages/review";
+import { approveAllPassed, approveFixed, approveMessage, editMessage, rejectMessage } from "@/lib/messages/review";
 import { sendApproved, sendTestEmail } from "@/lib/email/send";
 import { resendFromEnv } from "@/lib/email/sender";
 import { isoDay } from "@/lib/time";
@@ -39,7 +39,7 @@ export async function generateAction(_prev: ActionState, form: FormData): Promis
     const r = await generateDraft(db, ws, bloggerId, providerFromEnv());
     if (!r.ok) return fail(r.error);
     refresh(bloggerId);
-    const where = r.status === "draft" ? "Лист пройшов перевірки й чекає схвалення." : "Перевірки знайшли проблеми: лист у черзі на ручну перевірку.";
+    const where = r.status === "draft" ? "Лист пройшов перевірки й чекає схвалення." : "Перевірки знайшли помилки: виправлення чекає схвалення в «Листах на перевірку».";
     return done([where, r.note].filter(Boolean).join(" "));
   });
 }
@@ -63,7 +63,7 @@ export async function generateBatchAction(_prev: ActionState): Promise<ActionSta
       if (r.ok && r.note) notes.add(r.note);
     }
     refresh();
-    return done([`Згенеровано ${targets.length}, з них на ручну перевірку: ${flagged}.`, ...notes].join(" "));
+    return done([`Згенеровано ${targets.length}, з них із помилками: ${flagged}.`, ...notes].join(" "));
   });
 }
 
@@ -74,6 +74,30 @@ export async function approveAction(_prev: ActionState, form: FormData): Promise
     if (!r.ok) return fail(r.error);
     refresh();
     return done("Схвалено.");
+  });
+}
+
+export async function approveFixedAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { db, ws } = await requireWorkspace();
+    const r = await approveFixed(db, ws, String(form.get("messageId") ?? ""));
+    if (!r.ok) return fail(r.error);
+    refresh();
+    return done("Виправлений лист схвалено.");
+  });
+}
+
+/** A flagged letter that cannot be fixed automatically: write a new one instead. */
+export async function rewriteAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { db, ws } = await requireWorkspace();
+    const bloggerId = String(form.get("bloggerId") ?? "");
+    const kindRaw = String(form.get("kind") ?? "initial");
+    const kind = (["initial", "followup_1", "followup_2"] as const).find((k) => k === kindRaw) ?? "initial";
+    const r = await generateDraft(db, ws, bloggerId, providerFromEnv(), { kind });
+    if (!r.ok) return fail(r.error);
+    refresh(bloggerId);
+    return done(r.status === "draft" ? "Новий лист пройшов перевірки." : "Новий лист теж має зауваження: подивіться пропозицію виправлення.");
   });
 }
 

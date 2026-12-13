@@ -16,12 +16,13 @@ import { ContactForm } from "./contact-form";
 import { GenerateButton } from "./generate-button";
 import { StatsControls } from "./stats-controls";
 import { StatusActions } from "./status-actions";
+import { StageTrack } from "@/components/stage-track";
 
 // generating a draft makes two AI calls
 export const maxDuration = 60;
 
 const KIND = { initial: "Перший лист", followup_1: "Нагадування 1", followup_2: "Нагадування 2" } as const;
-const MSG_STATUS = { draft: "чекає схвалення", needs_review: "на ручній перевірці", approved: "схвалено", rejected: "відхилено", sent: "надіслано", failed: "помилка відправки" } as const;
+const MSG_STATUS = { draft: "чекає схвалення", needs_review: "знайдено помилки, чекає схвалення", approved: "схвалено", rejected: "відхилено", sent: "надіслано", failed: "помилка відправки" } as const;
 const SOURCE = { youtube_api: "YouTube Data API", telegram_scrape: "сторінка t.me/s", manual: "введено вручну" } as const;
 const ACTOR = { user: "вручну", system: "автоматично", webhook: "вебхук", bot: "бот" } as const;
 
@@ -127,9 +128,11 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
 
       <div className="space-y-4">
         <div className="grid gap-4 xl:grid-cols-2">
-          <Card title="Етап розмови" subtitle="Позначайте, що сталося; помилкове натискання можна повернути">
-            <StatusActions bloggerId={b.id} status={b.status} undo={undo} />
-            {b.status === "published" && <p className="mt-2 text-sm text-ink-2">Інтеграція вийшла, воронку завершено.</p>}
+          <Card title="Етап розмови" subtitle="Де ви зараз і що далі. Кнопки нижче: позначити, що сталося; помилку можна повернути">
+            <StageTrack status={b.status} />
+            <div className="mt-3">
+              <StatusActions bloggerId={b.id} status={b.status} undo={undo} />
+            </div>
           </Card>
             <Card title="Написати" subtitle="Іконка каналу: адреса чи профіль. 💬: готовий текст. ✓: позначка, що ви написали">
               <ChannelBar

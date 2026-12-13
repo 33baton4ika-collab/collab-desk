@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { Sidebar } from "@/components/sidebar";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
+import { WelcomeTour } from "@/components/welcome-tour";
+import { Suspense } from "react";
 import "./globals.css";
 
 const sans = Inter({ variable: "--font-sans-ui", subsets: ["latin", "cyrillic"] });
@@ -26,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Sidebar />
           <div className="glass min-w-0 flex-1 rounded-[26px] p-3 sm:p-4 md:p-6">{children}</div>
         </div>
+        <Suspense fallback={null}>
+          <WelcomeTour />
+        </Suspense>
       </body>
     </html>
   );

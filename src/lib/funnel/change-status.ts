@@ -1,7 +1,7 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
-import { bloggers, followupTasks, statusHistory, type BloggerStatus } from "@/db/schema";
-import { STATUS_LABEL, STOPS_FOLLOWUPS, canChangeManually } from "./statuses";
+import { bloggers, followupTasks, messages, statusHistory, type BloggerStatus } from "@/db/schema";
+import { BEFORE_SEND, STATUS_LABEL, STOPS_FOLLOWUPS, WITHDRAWN_BY_STAGE, canChangeManually } from "./statuses";
 
 export type ChangeResult = { ok: true } | { ok: false; error: string };
 
@@ -34,6 +34,13 @@ export async function changeStatus(
         .set({ state: "skipped" })
         .where(and(eq(followupTasks.bloggerId, bloggerId), inArray(followupTasks.state, ["pending", "drafted"])));
     }
+    if (BEFORE_SEND.includes(b.status)) {
+      // the unsent first letter is no longer needed: take it out of review so nobody sends it by mistake
+      await tx
+        .update(messages)
+        .set({ status: "rejected", sendError: WITHDRAWN_BY_STAGE })
+        .where(and(eq(messages.bloggerId, bloggerId), inArray(messages.status, ["draft", "needs_review", "approved", "failed"])));
+    }
     return { ok: true };
   });
 }
@@ -65,6 +72,15 @@ export async function undoLastStatus(db: DB, workspaceId: string, bloggerId: str
     await tx.update(bloggers).set({ status: last.from, updatedAt: new Date() }).where(eq(bloggers.id, bloggerId));
     if (STOPS_FOLLOWUPS.includes(last.to) && !STOPS_FOLLOWUPS.includes(last.from)) {
       await tx.update(followupTasks).set({ state: "pending" }).where(and(eq(followupTasks.bloggerId, bloggerId), eq(followupTasks.state, "skipped")));
+    }
+    if (BEFORE_SEND.includes(last.from)) {
+      await tx
+        .update(messages)
+        .set({
+          status: sql`case when jsonb_array_length(${messages.reviewReasons}) > 0 then 'needs_review'::message_status else 'draft'::message_status end`,
+          sendError: null,
+        })
+        .where(and(eq(messages.bloggerId, bloggerId), eq(messages.status, "rejected"), eq(messages.sendError, WITHDRAWN_BY_STAGE)));
     }
     return { ok: true, to: last.from };
   });
