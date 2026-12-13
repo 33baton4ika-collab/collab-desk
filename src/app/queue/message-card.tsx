@@ -163,11 +163,11 @@ export function MessageCard({ m, fix = null }: { m: QueueItem; fix?: Fix | null 
 function FixView({ fix }: { fix: Fix }) {
   return (
     <div className="space-y-3">
-      <ul className="space-y-2 rounded-[16px] bg-mint/50 p-3 text-sm" aria-label="Що знайдено і як виправлено">
+      <ul className="space-y-2 rounded-[16px] bg-surface-2 p-3 text-sm" aria-label="Що знайдено і як виправлено">
         {fix.changes.map((c, i) => (
           <li key={i}>
             <p>
-              <span aria-hidden className="mr-1.5 text-mint-ink">✓</span>
+              <span aria-hidden className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-mint text-[10px] text-mint-ink">✓</span>
               <span className="font-medium">Знайдено: {c.label}.</span> <span className="text-ink-2">{c.found}</span>
             </p>
             <p className="mt-1 pl-5">

@@ -43,7 +43,7 @@ export async function buildWeeklyReport(db: DB, workspaceId: string, analytics: 
     const dir = f.diff > 0 ? "частіше" : "рідше";
     insights.push(
       f.kind === "ab"
-        ? `A/B-тест шаблонів: ${f.label} дає ${pct(f.rate)} відповідей проти ${pct(f.others)} в іншого варіанта (${f.n} листів, p = ${f.p.toFixed(3).replace(".", ",")}). Варто перейти на нього.`
+        ? `A/B-тест шаблонів: ${f.label} дає ${pct(f.rate)} відповідей проти ${pct(f.others)} в іншого варіанта (${f.n} листів; різниця не схожа на випадковість). Варто перейти на нього.`
         : `${f.dimension}: «${f.label}» відповідають ${dir} за інших (${pct(f.rate)} проти ${pct(f.others)}, ${f.n} листів). Різниця витримує поправку на множинні порівняння.`,
     );
   }
