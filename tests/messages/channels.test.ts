@@ -40,3 +40,16 @@ describe("textFor / channelHref", () => {
     expect(textFor(dm, { subject: "s", body: "Коротко." })).toBe("Коротко.");
   });
 });
+
+describe("stage scripts", () => {
+  it("later stages get a ready text with the name and no template placeholders; early stages use template letters", async () => {
+    const { stageScript } = await import("@/lib/messages/stage-scripts");
+    for (const s of ["replied", "agreed", "published", "no_response", "declined"] as const) {
+      const t = stageScript(s, "Наталія Демченко", "«Тиша»", "Ліна")!;
+      expect(t.body).toContain("Наталія");
+      expect(t.body).not.toMatch(/\{\w+\}/);
+    }
+    expect(stageScript("new", "Наталія")).toBeNull();
+    expect(stageScript("sent", "Наталія")).toBeNull();
+  });
+});

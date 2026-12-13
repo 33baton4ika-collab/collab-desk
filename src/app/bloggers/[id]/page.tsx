@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { IdBadge } from "@/components/id-badge";
 import { CHECK_INFO } from "@/lib/messages/check-info";
+import { stageScript } from "@/lib/messages/stage-scripts";
 import { canChangeManually } from "@/lib/funnel/statuses";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { fmtCompact, fmtDate } from "@/lib/format";
@@ -48,7 +49,8 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
   const data = await getBlogger(db, ws.id, id);
   if (!data) notFound();
   const { blogger: b, latestOk } = data;
-  const open = !["replied", "agreed", "published", "declined", "no_response"].includes(b.status);
+  // template letters (AI + checks) up to "sent"; after that a ready stage script
+  const script = stageScript(b.status, b.name);
   const pending = data.messages.find((m) => ["draft", "needs_review", "approved", "failed"].includes(m.status));
   const last = data.history[0];
   const undo = last?.fromStatus && last.toStatus === b.status && canChangeManually(last.fromStatus, last.toStatus) ? last.fromStatus : null;
@@ -124,24 +126,24 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
       </div>
 
       <div className="space-y-4">
-        <div className={`grid gap-4 ${open ? "xl:grid-cols-2" : ""}`}>
+        <div className="grid gap-4 xl:grid-cols-2">
           <Card title="Етап розмови" subtitle="Позначайте, що сталося; помилкове натискання можна повернути">
             <StatusActions bloggerId={b.id} status={b.status} undo={undo} />
             {b.status === "published" && <p className="mt-2 text-sm text-ink-2">Інтеграція вийшла, воронку завершено.</p>}
           </Card>
-          {open && (
             <Card title="Написати" subtitle="Іконка каналу: адреса чи профіль. 💬: готовий текст. ✓: позначка, що ви написали">
               <ChannelBar
                 blogger={{ id: b.id, platform: b.platform, profileUrl: b.profileUrl, email: b.email, contactOther: b.contactOther }}
                 message={pending ? { id: pending.id, subject: pending.subject, body: pending.body, status: pending.status, reasons: pending.reviewReasons } : null}
+                script={script}
               />
+              {script && <p className="mt-2 text-xs text-ink-2">Текст для цього етапу: {script.purpose}. ✓ запише контакт у журнал.</p>}
               {b.email && (b.status === "new" || b.status === "message_ready") && (
                 <div className="mt-3 border-t border-line pt-3">
                   <GenerateButton bloggerId={b.id} hasDraft={data.messages.some((m) => m.status === "draft" || m.status === "needs_review")} />
                 </div>
               )}
             </Card>
-          )}
         </div>
 
         <Card title="Журнал спілкування" subtitle="Як у CRM: після кожного контакту коротко запишіть, що вирішили, і наступний крок">

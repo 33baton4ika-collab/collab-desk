@@ -22,7 +22,7 @@ export function BulkActions({ drafts, aiMode }: { drafts: number; aiMode: string
             {generating ? "Генерую…" : "Згенерувати листи для 5 нових блогерів"}
           </button>
         </form>
-        <span className="text-xs text-ink-2">{aiMode}</span>
+        {aiMode && <span className="text-xs text-ink-2">{aiMode}</span>}
       </div>
       {state.error && <p role="alert" className="text-sm text-critical">{state.error}</p>}
       {state.info && <p role="status" className="text-sm text-ink-2">{state.info}</p>}

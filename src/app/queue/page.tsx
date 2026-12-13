@@ -33,7 +33,8 @@ async function Queue() {
   const { db, ws } = await requireWorkspace();
   const q = await getQueue(db, ws.id);
   const provider = providerFromEnv();
-  const aiMode = provider.usesAi ? `ШІ: ${provider.model} (безкоштовний тариф, з лімітом)` : "ШІ не налаштовано: листи збираються з даних картки";
+  // only say something when it changes what the user gets
+  const aiMode = provider.usesAi ? "" : "ШІ не налаштовано: листи збираються з даних картки";
 
   return (
     <div className="space-y-8">

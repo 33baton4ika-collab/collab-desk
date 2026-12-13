@@ -193,3 +193,21 @@ export async function markSentAction(messageId: string, channel: "email" | "dm" 
     return { ok: false, error: "Не вдалося позначити. Спробуйте ще раз." };
   }
 }
+
+/** ✓ on a stage script (no template letter): the contact goes into the CRM log. */
+export async function logWrittenAction(bloggerId: string, kind: "email" | "telegram" | "instagram" | "tiktok" | "youtube" | "link", purpose: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { and, eq } = await import("drizzle-orm");
+    const { bloggers, contactLog } = await import("@/db/schema");
+    const { db, ws } = await requireWorkspace();
+    const [b] = await db.select({ id: bloggers.id }).from(bloggers).where(and(eq(bloggers.id, bloggerId), eq(bloggers.workspaceId, ws.id))).limit(1);
+    if (!b) return { ok: false, error: "Блогера не знайдено" };
+    await db.insert(contactLog).values({ bloggerId, channel: kind === "link" ? "other" : kind, summary: `Написала: ${purpose.slice(0, 200)}` });
+    refresh(bloggerId);
+    return { ok: true };
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[channel] log written failed", e);
+    return { ok: false, error: "Не вдалося записати. Спробуйте ще раз." };
+  }
+}

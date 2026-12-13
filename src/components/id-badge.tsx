@@ -2,48 +2,7 @@ import type { BloggerStatus, Platform } from "@/db/schema";
 import { PLATFORM_LABEL, fmtCompact } from "@/lib/format";
 import { StatusBadge } from "./status-badge";
 
-const TONES = [
-  "bg-lilac text-lilac-ink", "bg-mint text-mint-ink", "bg-cream text-cream-ink", "bg-sky text-sky-ink", "bg-rose text-rose-ink",
-] as const;
-
-function hash(s: string) {
-  let h = 2166136261;
-  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return h >>> 0;
-}
-
-/** Initials on a pastel chosen from the name, so the same person always gets the same colour. */
-export function BloggerAvatar({ name, size = "size-20", className = "" }: { name: string; size?: string; className?: string }) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-[22px] text-2xl font-semibold ${size} ${TONES[hash(name) % TONES.length]} ${className}`}>
-      {initials}
-    </span>
-  );
-}
-
-function stripes(seed: string): number[] {
-  const out: number[] = [];
-  let h = hash(seed);
-  for (let i = 0; i < 28; i++) {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
-    out.push(1 + (h % 3));
-  }
-  return out;
-}
-
-/** Decorative barcode from the handle: same handle, same stripes. */
-function Barcode({ seed }: { seed: string }) {
-  const bars = stripes(seed);
-  const xs = bars.reduce<number[]>((acc, w, i) => [...acc, i ? acc[i - 1] + bars[i - 1] * 0.9 + 1.2 : 0], []);
-  return (
-    <svg aria-hidden viewBox="0 0 90 28" className="h-7 w-24 text-ink">
-      {bars.map((w, i) => <rect key={i} x={xs[i]} y={0} width={w * 0.9} height={28} fill="currentColor" opacity={i % 5 === 0 ? 0.35 : 0.85} />)}
-    </svg>
-  );
-}
-
-/** The blogger as an ID card: avatar, name, platform, audience and the stage of the conversation. */
+/** The blogger as an ID card: name, platform, audience and the stage of the conversation. */
 export function IdBadge({ b, subscribers, avgViews }: {
   b: { name: string; handle: string; platform: Platform; niche: string | null; profileUrl: string; status: BloggerStatus; createdAt: Date };
   subscribers: number | null; avgViews: number | null;
@@ -61,8 +20,7 @@ export function IdBadge({ b, subscribers, avgViews }: {
           <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-2">Collab Desk · ID</span>
           <StatusBadge status={b.status} />
         </div>
-        <div className="relative mt-4 flex items-center gap-4">
-          <BloggerAvatar name={b.name} />
+        <div className="relative mt-4">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold leading-tight tracking-tight">{b.name}</h1>
             <a href={b.profileUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm text-ink-2 underline-offset-2 hover:underline">@{b.handle}</a>
@@ -82,13 +40,9 @@ export function IdBadge({ b, subscribers, avgViews }: {
             <dd className="text-xl font-semibold tabular-nums">{fmtCompact(avgViews)}</dd>
           </div>
         </dl>
-        <div className="relative mt-4 flex items-end justify-between border-t border-dashed border-line pt-3">
-          <div className="text-[11px] leading-tight text-ink-2">
-            У базі з<br />
-            <span className="text-ink">{b.createdAt.toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })}</span>
-          </div>
-          <Barcode seed={b.handle} />
-        </div>
+        <p className="relative mt-4 border-t border-dashed border-line pt-3 text-[11px] text-ink-2">
+          У базі з <span className="text-ink">{b.createdAt.toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })}</span>
+        </p>
       </div>
     </div>
   );

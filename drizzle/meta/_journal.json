@@ -36,6 +36,13 @@
       "when": 1797184414687,
       "tag": "0004_contact_log",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797185644250,
+      "tag": "0005_demo_text_cleanup",
+      "breakpoints": true
     }
   ]
 }

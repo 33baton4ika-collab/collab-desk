@@ -3,7 +3,7 @@
 import { Check, Link as LinkIcon, Loader2, Mail, MessageSquareText, Send } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { channelDraftAction, markSentAction, type ChannelMessage } from "@/app/queue/actions";
+import { channelDraftAction, logWrittenAction, markSentAction, type ChannelMessage } from "@/app/queue/actions";
 import type { Platform } from "@/db/schema";
 import { channelsFor, textFor, type Channel } from "@/lib/messages/channels";
 
@@ -36,7 +36,11 @@ type Blogger = { id: string; platform: Platform; profileUrl: string; email: stri
  * the speech bubble copies the text fitted to that channel, ✓ records "sent by me" and moves the funnel.
  * The letter is written on the first click if there is none yet; a flagged letter is never handed out.
  */
-export function ChannelBar({ blogger, message: initial = null, compact = false }: { blogger: Blogger; message?: ChannelMessage | null; compact?: boolean }) {
+export function ChannelBar({ blogger, message: initial = null, compact = false, script = null }: {
+  blogger: Blogger; message?: ChannelMessage | null; compact?: boolean;
+  /** later stages: a ready text without the template pipeline; ✓ then goes to the CRM log */
+  script?: { subject: string; body: string; purpose: string } | null;
+}) {
   const channels = channelsFor(blogger);
   const [message, setMessage] = useState<ChannelMessage | null>(initial);
   const [shown, setShown] = useState<{ ch: Channel; text: string } | null>(null);
@@ -66,6 +70,19 @@ export function ChannelBar({ blogger, message: initial = null, compact = false }
   }
 
   async function copyText(ch: Channel) {
+    if (script) {
+      const text = ch.kind === "email" ? `${script.subject}\n\n${script.body}` : textFor(ch, script);
+      setShown({ ch, text });
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopyFailed(false);
+        setStatus({ tone: "ok", text: `Текст скопійовано (${script.purpose}). Поправте під себе, надішліть і натисніть ✓.` });
+      } catch {
+        setCopyFailed(true);
+        setStatus({ tone: "ok", text: "Браузер не дав скопіювати автоматично: виділіть текст нижче." });
+      }
+      return;
+    }
     setBusy(`t-${ch.key}`);
     const m = await ensure();
     setBusy(null);
@@ -103,6 +120,15 @@ export function ChannelBar({ blogger, message: initial = null, compact = false }
   }
 
   function tick(ch: Channel) {
+    if (script) {
+      start(async () => {
+        const r = await logWrittenAction(blogger.id, ch.kind, `${script.purpose} (${VIA[ch.kind]})`);
+        if (!r.ok) return setStatus({ tone: "err", text: r.error ?? "Помилка" });
+        setSentKey(ch.key);
+        setStatus({ tone: "ok", text: `Записано в журнал: написала через ${VIA[ch.kind]}.` });
+      });
+      return;
+    }
     if (!message) {
       setStatus({ tone: "err", text: "Спершу візьміть текст: натисніть на іконку повідомлення." });
       return;
