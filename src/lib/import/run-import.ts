@@ -3,6 +3,7 @@ import type { DB } from "@/db/client";
 import { bloggerStats, bloggers, importBatches, statusHistory, type ImportRowError } from "@/db/schema";
 import { dedupe } from "./dedupe";
 import type { ParsedTable } from "./parse";
+import { expandShortLinks, type Fetcher } from "./short-links";
 import { validateRow, type Contact } from "./validate";
 
 export type ImportReport = {
@@ -27,7 +28,7 @@ export async function importTable(
   workspaceId: string,
   table: ParsedTable,
   source: "csv" | "sheets" | "sample",
-  opts: { isSynthetic?: boolean } = {},
+  opts: { isSynthetic?: boolean; fetcher?: Fetcher } = {},
 ): Promise<ImportReport> {
   const report: ImportReport = {
     batchId: null,
@@ -49,8 +50,19 @@ export async function importTable(
   // Without a link column every row would fail with the same error: report it once instead.
   if (report.tableErrors.some((e) => e.includes("колонку") || e.includes("забагато"))) return report;
 
+  const { unresolved } = await expandShortLinks(table.rows, opts.fetcher);
+
   const valid: Contact[] = [];
   for (const { rowNumber, data } of table.rows) {
+    if (unresolved.has(rowNumber)) {
+      report.errors.push({
+        row: rowNumber,
+        field: "profile_url",
+        kind: "error",
+        message: `коротке посилання «${data.profile_url}» не вдалося відкрити; вставте посилання на профіль, наприклад tiktok.com/@нік`,
+      });
+      continue;
+    }
     const r = validateRow(rowNumber, data);
     if (r.ok) {
       valid.push(r.contact);
