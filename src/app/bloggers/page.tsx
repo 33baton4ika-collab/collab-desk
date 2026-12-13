@@ -64,7 +64,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/bloggers">["se
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2">
                   <span>{PLATFORM_LABEL[b.platform]}</span>
                   {b.niche && <span>{b.niche}</span>}
-                  <span className="tabular-nums">{fmtCompact(b.subscribers)} підписників</span>
+                  {b.subscribers != null && <span className="tabular-nums">{fmtCompact(b.subscribers)} підписників</span>}
                   <span className="ml-auto">{fmtDate(b.updatedAt)}</span>
                 </div>
               </Link>
