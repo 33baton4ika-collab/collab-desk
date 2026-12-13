@@ -159,3 +159,37 @@ export async function generateFollowupsAction(_prev: ActionState): Promise<Actio
     return done([`Підготовлено нагадувань: ${made}. Вони в черзі схвалення.`, ...notes].join(" "));
   });
 }
+
+export type ChannelMessage = { id: string; subject: string; body: string; status: string; reasons: { check: string; message: string }[] };
+
+/** Click on a channel: the pending letter for this blogger, or a newly written one. */
+export async function channelDraftAction(bloggerId: string): Promise<{ ok: true; message: ChannelMessage; note: string | null } | { ok: false; error: string }> {
+  try {
+    const { draftForChannel } = await import("@/lib/messages/manual");
+    const { db, ws } = await requireWorkspace();
+    const r = await draftForChannel(db, ws, bloggerId, providerFromEnv());
+    if (!r.ok) return r;
+    if (r.generated) refresh(bloggerId);
+    return { ok: true, message: r.message, note: r.note };
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[channel] draft failed", e);
+    return { ok: false, error: "Не вдалося підготувати текст. Спробуйте ще раз." };
+  }
+}
+
+/** ✓ «Надіслала»: the person sent it in the channel themselves. */
+export async function markSentAction(messageId: string, channel: "email" | "dm" | "other"): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { markSentManually } = await import("@/lib/messages/manual");
+    const { db, ws } = await requireWorkspace();
+    const r = await markSentManually(db, ws, messageId, channel);
+    if (!r.ok) return { ok: false, error: r.error };
+    refresh();
+    return { ok: true };
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[channel] mark sent failed", e);
+    return { ok: false, error: "Не вдалося позначити. Спробуйте ще раз." };
+  }
+}

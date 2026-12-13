@@ -7,6 +7,7 @@ import { requireWorkspace } from "@/lib/current-workspace";
 import { PLATFORM_LABEL, fmtCompact, fmtDate } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 import { getBlogger } from "@/lib/queries/bloggers";
+import { ChannelBar } from "@/components/channel-bar";
 import { GenerateButton } from "./generate-button";
 import { StatsControls } from "./stats-controls";
 import { StatusActions } from "./status-actions";
@@ -63,12 +64,19 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
           <StatusActions bloggerId={b.id} status={b.status} />
           {b.status === "published" && <p className="text-sm text-ink-2">Інтеграція вийшла, воронку завершено.</p>}
         </Card>
-        {(b.status === "new" || b.status === "message_ready") && (
-          <Card title="Перший лист">
-            {b.email ? (
-              <GenerateButton bloggerId={b.id} hasDraft={data.messages.some((m) => m.status === "draft" || m.status === "needs_review")} />
-            ) : (
-              <p className="text-sm text-ink-2">Щоб написати, додайте блогеру email.</p>
+        {!["replied", "agreed", "published", "declined", "no_response"].includes(b.status) && (
+          <Card title="Написати" subtitle="Натисніть на канал: текст згенерується й перевіриться, лишиться тільки надіслати">
+            <ChannelBar
+              blogger={{ id: b.id, platform: b.platform, profileUrl: b.profileUrl, email: b.email, contactOther: b.contactOther }}
+              message={(() => {
+                const p = data.messages.find((m) => ["draft", "needs_review", "approved", "failed"].includes(m.status));
+                return p ? { id: p.id, subject: p.subject, body: p.body, status: p.status, reasons: p.reviewReasons } : null;
+              })()}
+            />
+            {b.email && (b.status === "new" || b.status === "message_ready") && (
+              <div className="mt-3 border-t border-line pt-3">
+                <GenerateButton bloggerId={b.id} hasDraft={data.messages.some((m) => m.status === "draft" || m.status === "needs_review")} />
+              </div>
             )}
           </Card>
         )}

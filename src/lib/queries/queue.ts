@@ -9,6 +9,7 @@ export async function getQueue(db: DB, workspaceId: string) {
       body: messages.body, model: messages.model, reviewReasons: messages.reviewReasons, createdAt: messages.createdAt,
       sendError: messages.sendError,
       bloggerId: bloggers.id, bloggerName: bloggers.name, handle: bloggers.handle, platform: bloggers.platform, isSynthetic: bloggers.isSynthetic,
+      profileUrl: bloggers.profileUrl, email: bloggers.email, contactOther: bloggers.contactOther,
     })
     .from(messages)
     .innerJoin(bloggers, eq(messages.bloggerId, bloggers.id))

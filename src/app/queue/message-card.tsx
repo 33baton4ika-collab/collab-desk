@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import type { ReviewReason } from "@/db/schema";
+import { ChannelBar } from "@/components/channel-bar";
+import type { Platform, ReviewReason } from "@/db/schema";
 import { approveAction, editAction, rejectAction, type ActionState } from "./actions";
 
 const idle: ActionState = { error: null, info: null };
@@ -21,6 +22,10 @@ export type QueueItem = {
   bloggerName: string;
   handle: string;
   sendError?: string | null;
+  platform: Platform;
+  profileUrl: string;
+  email: string | null;
+  contactOther: string | null;
 };
 
 function modelLabel(m: string | null) {
@@ -75,6 +80,17 @@ export function MessageCard({ m }: { m: QueueItem }) {
         <div className="text-sm">
           <p className="font-medium">{m.subject}</p>
           <p className="mt-1 whitespace-pre-line text-ink-2">{m.body}</p>
+        </div>
+      )}
+
+      {!editing && m.status !== "needs_review" && (
+        <div className="rounded-[18px] border border-line p-2.5">
+          <p className="mb-1.5 px-1 text-xs text-ink-2">Надіслати самій: іконка відкриває канал, 💬 копіює текст під нього, ✓ позначає надісланим</p>
+          <ChannelBar
+            compact
+            blogger={{ id: m.bloggerId, platform: m.platform, profileUrl: m.profileUrl, email: m.email, contactOther: m.contactOther }}
+            message={{ id: m.id, subject: m.subject, body: m.body, status: m.status, reasons: m.reviewReasons }}
+          />
         </div>
       )}
 

@@ -2,6 +2,7 @@ import { Bell, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar, Card, Chip, Delta, Stat } from "@/components/card";
+import { ChannelBar } from "@/components/channel-bar";
 import { Pipeline } from "@/components/pipeline";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
@@ -89,20 +90,25 @@ async function Dashboard() {
       </Card>
 
       {/* bottom row */}
-      <div className="grid gap-3 md:gap-4 lg:grid-cols-3">
-        <Card title="Кому пора нагадати" subtitle="Немає відповіді 5 днів після останнього листа" action={<Link href="/bloggers?status=sent" className="inline-flex items-center text-xs text-ink-2 hover:text-ink">Усі <ChevronRight aria-hidden size={14} /></Link>}>
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <Card title="Кому пора нагадати" subtitle="Натисніть на канал — нагадування згенерується, лишиться надіслати" action={<Link href="/bloggers?status=sent" className="inline-flex items-center text-xs text-ink-2 hover:text-ink">Усі <ChevronRight aria-hidden size={14} /></Link>}>
           {d.followups.length === 0 ? (
             <p className="text-sm text-ink-2">На сьогодні нагадувань немає.</p>
           ) : (
             <ul className="divide-y divide-line">
               {d.followups.slice(0, 5).map((f) => (
-                <li key={f.id} className="flex items-center gap-3 py-2.5">
-                  <Avatar name={f.name} />
-                  <Link href={`/bloggers/${f.bloggerId}`} className="min-w-0 flex-1 hover:underline">
-                    <span className="block truncate text-sm font-medium">{f.name}</span>
-                    <span className="block truncate text-xs text-ink-2">@{f.handle} · {PLATFORM_LABEL[f.platform]}</span>
-                  </Link>
-                  <Chip tone="dot">нагадування {f.step} з 2</Chip>
+                <li key={f.id} className="space-y-2 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={f.name} />
+                    <Link href={`/bloggers/${f.bloggerId}`} className="min-w-0 flex-1 hover:underline">
+                      <span className="block truncate text-sm font-medium">{f.name}</span>
+                      <span className="block truncate text-xs text-ink-2">@{f.handle} · {PLATFORM_LABEL[f.platform]}</span>
+                    </Link>
+                    <Chip tone="dot" className="shrink-0">{f.step} з 2</Chip>
+                  </div>
+                  <div className="pl-[3.25rem]">
+                    <ChannelBar compact blogger={{ id: f.bloggerId, platform: f.platform, profileUrl: f.profileUrl, email: f.email, contactOther: f.contactOther }} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -145,7 +151,7 @@ async function Dashboard() {
           )}
         </Card>
 
-        <div className="space-y-3 md:space-y-4">
+        <div className="space-y-3 md:space-y-4 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:col-span-1 2xl:block 2xl:space-y-4">
           <Card
             title="Статистика не оновилась"
             action={<Chip tone={d.failedStats.length ? "dark" : "plain"}>{d.failedStats.length}</Chip>}

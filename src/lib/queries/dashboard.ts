@@ -14,7 +14,7 @@ export async function getDashboard(db: DB, workspaceId: string, now = new Date()
       .innerJoin(bloggers, eq(statusHistory.bloggerId, bloggers.id))
       .where(eq(bloggers.workspaceId, workspaceId)),
     db
-      .select({ id: followupTasks.id, step: followupTasks.step, dueDate: followupTasks.dueDate, bloggerId: bloggers.id, name: bloggers.name, handle: bloggers.handle, platform: bloggers.platform })
+      .select({ id: followupTasks.id, step: followupTasks.step, dueDate: followupTasks.dueDate, bloggerId: bloggers.id, name: bloggers.name, handle: bloggers.handle, platform: bloggers.platform, profileUrl: bloggers.profileUrl, email: bloggers.email, contactOther: bloggers.contactOther })
       .from(followupTasks)
       .innerJoin(bloggers, eq(followupTasks.bloggerId, bloggers.id))
       .where(and(eq(followupTasks.workspaceId, workspaceId), eq(followupTasks.state, "pending"), lte(followupTasks.dueDate, isoDay(now, tz))))

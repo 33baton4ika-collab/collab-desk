@@ -18,6 +18,37 @@ export function mayDeliverForReal(ws: Pick<Ws, "kind">, b: { isSynthetic: boolea
   return ws.kind === "team" && !b.isSynthetic && !!b.email && !FAKE_DOMAIN.test(b.email);
 }
 
+/**
+ * Book-keeping after a letter left (by the provider, by simulation, or by a person in a DM):
+ * send time for analytics, delivery events, funnel move for a first letter, follow-up task closed.
+ */
+export async function recordSent(
+  db: DB,
+  ws: Pick<Ws, "settings">,
+  m: { id: string; kind: "initial" | "followup_1" | "followup_2" },
+  b: { id: string; status: string },
+  o: { providerId: string; real: boolean; now: Date; payload: Record<string, unknown>; delivered?: boolean; actor?: "system" | "user" },
+) {
+  const zp = zonedParts(o.now, ws.settings.timezone);
+  await db.transaction(async (tx) => {
+    await tx
+      .update(messages)
+      .set({ providerId: o.providerId, delivered: o.real, sendWeekday: zp.weekday, sendHour: zp.hour, sendError: null })
+      .where(eq(messages.id, m.id));
+    const addDelivered = o.delivered ?? !o.real;
+    await tx.insert(emailEvents).values([
+      { messageId: m.id, providerEventId: `${o.providerId}_local_sent`, type: "sent", at: o.now, payload: o.payload },
+      ...(addDelivered ? [{ messageId: m.id, providerEventId: `${o.providerId}_local_delivered`, type: "delivered" as const, at: o.now, payload: o.payload }] : []),
+    ]);
+    if (m.kind === "initial" && b.status === "message_ready") {
+      await tx.update(bloggers).set({ status: "sent", updatedAt: o.now }).where(eq(bloggers.id, b.id));
+      await tx.insert(statusHistory).values({ bloggerId: b.id, fromStatus: "message_ready", toStatus: "sent", actor: o.actor ?? "system", at: o.now });
+    }
+    const step = STEP[m.kind];
+    if (step) await tx.update(followupTasks).set({ state: "done" }).where(and(eq(followupTasks.bloggerId, b.id), eq(followupTasks.step, step)));
+  });
+}
+
 export type SendSummary = { sent: number; simulated: number; failed: { name: string; error: string }[]; skipped: string | null };
 
 const STEP: Record<string, number | undefined> = { followup_1: 1, followup_2: 2 };
@@ -62,24 +93,8 @@ export async function sendApproved(
         idempotencyKey: `msg-${m.id}`,
         tags: { kind: m.kind, variant: m.variant },
       });
-      const zp = zonedParts(now, ws.settings.timezone);
-      await db.transaction(async (tx) => {
-        await tx
-          .update(messages)
-          .set({ providerId, delivered: sender.real, sendWeekday: zp.weekday, sendHour: zp.hour, sendError: null })
-          .where(eq(messages.id, m.id));
-        await tx.insert(emailEvents).values([
-          { messageId: m.id, providerEventId: `${providerId}_local_sent`, type: "sent", at: now, payload: { simulated: !sender.real } },
-          ...(!sender.real ? [{ messageId: m.id, providerEventId: `${providerId}_local_delivered`, type: "delivered" as const, at: now, payload: { simulated: true } }] : []),
-        ]);
-        if (m.kind === "initial" && b.status === "message_ready") {
-          await tx.update(bloggers).set({ status: "sent", updatedAt: now }).where(eq(bloggers.id, b.id));
-          await tx.insert(statusHistory).values({ bloggerId: b.id, fromStatus: "message_ready", toStatus: "sent", actor: "system", at: now });
-        }
-        const step = STEP[m.kind];
-        if (step) {
-          await tx.update(followupTasks).set({ state: "done" }).where(and(eq(followupTasks.bloggerId, b.id), eq(followupTasks.step, step)));
-        }
+      await recordSent(db, ws, { id: m.id, kind: m.kind }, { id: b.id, status: b.status }, {
+        providerId, real: sender.real, now, payload: { simulated: !sender.real },
       });
       if (sender.real) summary.sent++;
       else summary.simulated++;
