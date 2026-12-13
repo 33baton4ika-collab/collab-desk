@@ -80,7 +80,7 @@ test("flagged letter: the fix is shown as before/after and approved in one click
   const before = Number((await heading.textContent())!.match(/\((\d+)\)/)![1]);
   await page.getByRole("button", { name: "Схвалити виправлений лист" }).first().click();
   // the approved letter leaves this tab and moves to "approved"
-  await expect(page.getByRole("heading", { name: `▲Знайдено помилки (${before - 1})` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Знайдено помилки (${before - 1})` })).toBeVisible();
 });
 
 test("analytics shows sample sizes and only confirmed patterns", async ({ page }) => {
