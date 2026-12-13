@@ -19,6 +19,17 @@ export const LAST_NAMES = [
   "Синтетична", "Модельна", "Макетна", "Чернеткова",
 ] as const;
 
+export const MALE_FIRST_NAMES = new Set(["Максим", "Тарас", "Андрій", "Дмитро", "Віктор", "Ігор", "Роман", "Богдан", "Олег", "Назар", "Остап", "Сергій", "Павло"]);
+
+/**
+ * Adjective surnames agree in gender with the person: Прикладна → Прикладний, Зразкова → Зразковий.
+ * Surnames in -енко are the same for everyone.
+ */
+export function surnameFor(firstName: string, lastName: string): string {
+  if (!MALE_FIRST_NAMES.has(firstName)) return lastName;
+  return lastName.replace(/(на|ва)$/u, (m) => `${m[0]}ий`);
+}
+
 export type Niche = { key: string; label: string; recent: string[] };
 
 export const NICHES: Niche[] = [

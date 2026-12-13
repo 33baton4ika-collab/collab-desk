@@ -18,6 +18,7 @@ import {
   DEMO_BRAND,
   FIRST_NAMES,
   LAST_NAMES,
+  surnameFor,
   NICHES,
   SIZE_BUCKETS,
   TEMPLATES,
@@ -140,7 +141,7 @@ export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: nu
 
   for (let i = 0; i < TOTAL; i++) {
     const [firstName, slug] = rng.pick(FIRST_NAMES);
-    const name = `${firstName} ${rng.pick(LAST_NAMES)}`;
+    const name = `${firstName} ${surnameFor(firstName, rng.pick(LAST_NAMES))}`;
     const platform = rng.weighted<Platform>([["telegram", 35], ["youtube", 25], ["instagram", 25], ["tiktok", 15]]);
     const niche = rng.pick(NICHES);
     const bucket = rng.weighted<SizeBucket>([["nano", 20], ["micro", 35], ["mid", 25], ["macro", 14], ["mega", 6]]);

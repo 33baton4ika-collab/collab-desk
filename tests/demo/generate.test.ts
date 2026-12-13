@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bloggers, messages, workspaces } from "@/db/schema";
-import { sizeBucket } from "@/lib/demo/content";
+import { MALE_FIRST_NAMES, sizeBucket, surnameFor } from "@/lib/demo/content";
 import { DEMO_SETTINGS, generateDemo } from "@/lib/demo/generate";
 import { insertDemo } from "@/lib/demo/insert";
 import { normalizeProfile } from "@/lib/import/normalize";
@@ -28,6 +28,15 @@ function replyRate(key: (m: (typeof data.messages)[number], b: (typeof data.blog
 }
 
 describe("demo generator", () => {
+  it("gives male bloggers male surnames (Максим Прикладний, not Прикладна)", () => {
+    const male = data.bloggers.filter((b) => MALE_FIRST_NAMES.has(b.name.split(" ")[0]));
+    expect(male.length).toBeGreaterThan(20);
+    for (const b of male) expect(b.name).not.toMatch(/(на|ва)$/u);
+    expect(surnameFor("Максим", "Зразкова")).toBe("Зразковий");
+    expect(surnameFor("Олена", "Зразкова")).toBe("Зразкова");
+    expect(surnameFor("Тарас", "Вигаданенко")).toBe("Вигаданенко");
+  });
+
   it("is deterministic for the same seed and date", () => {
     expect(JSON.stringify(generateDemo({ now: NOW, workspaceId: WS }))).toBe(JSON.stringify(data));
   });
