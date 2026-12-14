@@ -85,6 +85,10 @@ export type WorkspaceSettings = {
   maxLength: number;
   /** IANA timezone used for send weekday/hour analytics and the daily follow-up queue */
   timezone: string;
+  /** Cost of a marketer's hour, UAH: turns saved hours into money. Optional in stored rows (older workspaces). */
+  hourlyRate?: number;
+  /** How many bloggers the team contacts per month: the volume the savings are counted for. */
+  bloggersPerMonth?: number;
 };
 
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
@@ -94,6 +98,8 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   minLength: 250,
   maxLength: 1500,
   timezone: "Europe/Kyiv",
+  hourlyRate: 250,
+  bloggersPerMonth: 200,
 };
 
 // ---------- tables ----------

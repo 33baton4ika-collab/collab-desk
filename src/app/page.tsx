@@ -12,6 +12,8 @@ import { PLATFORM_LABEL, fmtDate, fmtInt, fmtPct } from "@/lib/format";
 import { getDashboard } from "@/lib/queries/dashboard";
 import { nicheLabel } from "@/lib/messages/render";
 import { FollowupButton } from "./followup-button";
+import { SavingsBanner } from "@/components/savings-banner";
+import { savings } from "@/lib/analytics/effect";
 
 export const metadata = { title: "Дашборд · Collab Desk" };
 // preparing follow-ups makes AI calls
@@ -77,6 +79,8 @@ async function Dashboard() {
           <BookOpen aria-hidden size={16} /> Інструкція
         </Link>
       </div>
+
+      <SavingsBanner s={savings(ws.settings)} />
 
       {/* headline: trend card + pastel tiles */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">

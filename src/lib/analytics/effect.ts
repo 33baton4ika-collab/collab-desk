@@ -18,7 +18,7 @@ export const MANUAL_MINUTES = {
 
 export const COLLAB_MINUTES = {
   approve: { minutes: 0.5, label: "прочитати й схвалити лист" },
-  manualReview: { minutes: 3, label: "виправити лист із зауваженнями" },
+  manualReview: { minutes: 1, label: "переглянути автовиправлення («було → стало») і схвалити" },
   markReply: { minutes: 0.2, label: "натиснути «Відповів»" },
 } as const;
 
@@ -62,4 +62,43 @@ export function waveEstimate(n: number, { replyRate = 0.25, flaggedShare = 0.2 }
     (n + followups) * flaggedShare * COLLAB_MINUTES.manualReview.minutes +
     n * replyRate * COLLAB_MINUTES.markReply.minutes;
   return { manualMinutes: Math.round(manual), toolMinutes: Math.round(tool) };
+}
+
+export const SAVINGS_DEFAULTS = { hourlyRate: 250, bloggersPerMonth: 200 } as const;
+const WAVE = 50;
+const WORK_HOURS_PER_MONTH = 168;
+
+/**
+ * Hours and money per month and per year: the 50-blogger wave scaled to the team's monthly volume,
+ * priced at the marketer's hourly rate. Same assumptions as the wave estimate, shown next to the result.
+ */
+export function savings(
+  settings: { hourlyRate?: number; bloggersPerMonth?: number },
+  { replyRate = 0.25 }: { replyRate?: number } = {},
+) {
+  const rate = settings.hourlyRate ?? SAVINGS_DEFAULTS.hourlyRate;
+  const volume = settings.bloggersPerMonth ?? SAVINGS_DEFAULTS.bloggersPerMonth;
+  const wave = waveEstimate(WAVE, { replyRate });
+  const scale = volume / WAVE;
+  const manualHours = (wave.manualMinutes * scale) / 60;
+  const toolHours = (wave.toolMinutes * scale) / 60;
+  const savedHours = manualHours - toolHours;
+  // an estimate: whole hours and hundreds of hryvnias, no false precision
+  const money = (h: number) => Math.round((h * rate) / 100) * 100;
+  return {
+    rate,
+    volume,
+    month: {
+      manualHours: Math.round(manualHours),
+      toolHours: Math.round(toolHours),
+      savedHours: Math.round(savedHours),
+      manualMoney: money(manualHours),
+      toolMoney: money(toolHours),
+      savedMoney: money(savedHours),
+    },
+    year: { savedHours: Math.round(savedHours * 12), savedMoney: money(savedHours * 12) },
+    /** Share of a full-time marketer's month the routine took before. */
+    fteBefore: manualHours / WORK_HOURS_PER_MONTH,
+    workDaysSaved: Math.round(savedHours / 8),
+  };
 }

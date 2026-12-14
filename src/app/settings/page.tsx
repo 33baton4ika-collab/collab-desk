@@ -3,6 +3,8 @@ import { Card } from "@/components/card";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { linkedChats } from "@/lib/telegram/bot";
 import { TelegramConnect } from "./telegram-connect";
+import { EconomyForm } from "./economy-form";
+import { SAVINGS_DEFAULTS } from "@/lib/analytics/effect";
 
 export const metadata = { title: "Налаштування · Collab Desk" };
 
@@ -23,6 +25,9 @@ async function Settings() {
   const s = ws.settings;
   return (
     <div className="space-y-4">
+      <Card id="economy" title="Економіка" subtitle="З цих двох чисел рахується економія в годинах і гривнях на дашборді та у звіті">
+        <EconomyForm hourlyRate={s.hourlyRate ?? SAVINGS_DEFAULTS.hourlyRate} bloggersPerMonth={s.bloggersPerMonth ?? SAVINGS_DEFAULTS.bloggersPerMonth} />
+      </Card>
       <Card title="Telegram-бот">
         <TelegramConnect connected={chats.length} configured={!!process.env.TELEGRAM_BOT_TOKEN && !!process.env.TELEGRAM_BOT_USERNAME} />
       </Card>

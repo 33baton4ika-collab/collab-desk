@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { listReports, type WeeklyReport } from "@/lib/analytics/report";
 import { requireWorkspace } from "@/lib/current-workspace";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, fmtInt } from "@/lib/format";
+import { SAVINGS_DEFAULTS, savings, waveEstimate } from "@/lib/analytics/effect";
 import { BuildButton } from "./build-button";
 
 export const metadata = { title: "Звіт для керівника · Collab Desk" };
@@ -51,12 +52,13 @@ async function Reports() {
             </div>
           ))}
         </dl>
+        <WeekSavings sent={r.numbers.find((n) => n.label.startsWith("Надіслано"))?.thisWeek ?? 0} settings={ws.settings} />
         <h3 className="mt-6 text-sm font-semibold">Головні висновки</h3>
         <ol className="mt-2 space-y-2">
           {r.insights.map((t, i) => (
             <li key={i} className="flex gap-3 rounded-[18px] bg-surface-2 p-3 text-sm">
               <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-surface">{i + 1}</span>
-              <span className="pt-0.5">{t}</span>
+              <span className="pt-0.5">{plain(t)}</span>
             </li>
           ))}
         </ol>
@@ -72,4 +74,29 @@ async function Reports() {
       )}
     </div>
   );
+}
+
+/** What the week's outreach would have cost by hand, from the same estimate as the dashboard. */
+function WeekSavings({ sent, settings }: { sent: number; settings: Parameters<typeof savings>[0] }) {
+  if (!sent) return null;
+  const w = waveEstimate(50);
+  const manual = (w.manualMinutes * sent) / 50;
+  const tool = (w.toolMinutes * sent) / 50;
+  const rate = settings.hourlyRate ?? SAVINGS_DEFAULTS.hourlyRate;
+  const t = (m: number) => (m >= 90 ? `${fmtInt(Math.round(m / 60))} год` : `${fmtInt(Math.round(m))} хв`);
+  const money = Math.round((((manual - tool) / 60) * rate) / 100) * 100;
+  return (
+    <div className="mt-4 rounded-[18px] bg-ink p-3.5 text-sm text-surface">
+      <span className="font-semibold">Економія за тиждень:</span> {t(manual - tool)} ≈ {fmtInt(money)} ₴. {fmtInt(sent)} листів вручну забрали б{" "}
+      {t(manual)}, з Collab Desk — {t(tool)}. За рік за поточних налаштувань: {fmtInt(savings(settings).year.savedMoney)} ₴.
+    </div>
+  );
+}
+
+/** Reports built before the plain-language wording are stored with statistics jargon: soften it on display. */
+function plain(t: string): string {
+  return t
+    .replace(/навіть нижня межа інтервалу/g, "навіть у гіршому разі")
+    .replace(/\(([^()]*?), p = [<\d,.]+\)/g, "($1; різниця не схожа на випадковість)")
+    .replace(/Різниця витримує поправку на множинні порівняння\./g, "Різниця не схожа на випадковість.");
 }

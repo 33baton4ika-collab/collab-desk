@@ -44,7 +44,7 @@ export async function buildWeeklyReport(db: DB, workspaceId: string, analytics: 
     insights.push(
       f.kind === "ab"
         ? `A/B-тест шаблонів: ${f.label} дає ${pct(f.rate)} відповідей проти ${pct(f.others)} в іншого варіанта (${f.n} листів; різниця не схожа на випадковість). Варто перейти на нього.`
-        : `${f.dimension}: «${f.label}» відповідають ${dir} за інших (${pct(f.rate)} проти ${pct(f.others)}, ${f.n} листів). Різниця витримує поправку на множинні порівняння.`,
+        : `${f.dimension}: «${f.label}» відповідають ${dir} за інших (${pct(f.rate)} проти ${pct(f.others)}, ${f.n} листів). Різниця не схожа на випадковість.`,
     );
   }
   if (analytics.bestSlot) {
@@ -57,7 +57,7 @@ export async function buildWeeklyReport(db: DB, workspaceId: string, analytics: 
 
   const caveats: string[] = [];
   if (analytics.overall.n < 100) caveats.push(`Даних поки мало (${analytics.overall.n} перших листів): висновки попередні.`);
-  if (!analytics.findings.length) caveats.push("Жодна різниця між групами поки не витримує поправку на множинні порівняння.");
+  if (!analytics.findings.length) caveats.push("Поки жодна різниця між групами не відрізняється від випадковості: даних замало.");
   caveats.push("Відповіді на листи цього тижня ще надходять, тож тижнева частка відповідей занижена.");
 
   return {

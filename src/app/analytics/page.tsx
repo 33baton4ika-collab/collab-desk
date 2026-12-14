@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { Card, Stat } from "@/components/card";
 import { RateChart } from "@/components/rate-chart";
 import { getAnalytics } from "@/lib/analytics";
-import { automationEffect, waveEstimate } from "@/lib/analytics/effect";
+import { COLLAB_MINUTES, MANUAL_MINUTES, automationEffect, savings, waveEstimate } from "@/lib/analytics/effect";
 import { MIN_N } from "@/lib/analytics/stats";
 import { requireWorkspace } from "@/lib/current-workspace";
-import { PLATFORM_LABEL, fmtPct } from "@/lib/format";
+import { PLATFORM_LABEL, fmtInt, fmtPct } from "@/lib/format";
 
 export const metadata = { title: "Хто відповідає · Collab Desk" };
 
@@ -36,7 +36,8 @@ async function Analytics() {
   if (a.overall.n === 0) {
     return <p className="text-sm text-ink-2">Ще немає листів, для яких закінчився цикл нагадувань ({a.pending.days} днів). Аналізувати поки нічого.</p>;
   }
-  const wave = waveEstimate(50, { replyRate: a.overall.rate || 0.25 });
+  const wave = waveEstimate(50);
+  const money = savings(ws.settings);
 
   return (
     <div className="space-y-6">
@@ -49,7 +50,7 @@ async function Analytics() {
 
       <Card title="Що підтверджують дані">
         {a.findings.length === 0 ? (
-          <p className="text-sm text-ink-2">Поки жодна різниця між групами не витримує поправку на множинні порівняння. Це нормально для невеликої вибірки.</p>
+          <p className="text-sm text-ink-2">Поки жодна різниця між групами не відрізняється від випадковості. Це нормально, поки листів мало.</p>
         ) : (
           <ul className="space-y-1.5 text-sm">
             {a.findings.map((f, i) => (
@@ -112,27 +113,52 @@ async function Analytics() {
         )}
       </Card>
 
-      <Card title="Було / стало">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <Card id="savings" title="Було / стало: години й гроші">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <p className="text-sm">Хвиля аутрічу на 50 блогерів (оцінка):</p>
+            <p className="text-sm">Одна хвиля на 50 блогерів:</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{hours(wave.manualMinutes)} → {hours(wave.toolMinutes)}</p>
-            <p className="text-xs text-ink-2">вручну → з Collab Desk (людина лише читає, схвалює і виправляє позначені листи)</p>
+            <p className="text-xs text-ink-2">вручну → з Collab Desk (людина лише читає й схвалює)</p>
           </div>
           <div>
-            <p className="text-sm">У цій пісочниці система вже зробила за людину приблизно {hours(effect.savedMinutes)} роботи; людині лишилось ~{hours(effect.humanMinutes)}.</p>
+            <p className="text-sm">За місяць ({fmtInt(money.volume)} блогерів, {fmtInt(money.rate)} ₴ за годину):</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{fmtInt(money.month.manualHours)} год → {fmtInt(money.month.toolHours)} год</p>
+            <p className="text-xs text-ink-2">
+              {fmtInt(money.month.manualMoney)} ₴ → {fmtInt(money.month.toolMoney)} ₴; економія {fmtInt(money.month.savedMoney)} ₴ на місяць,{" "}
+              {fmtInt(money.year.savedMoney)} ₴ на рік
+            </p>
+          </div>
+          <div>
+            <p className="text-sm">
+              Раніше ця рутина забирала ≈ {Math.round(money.fteBefore * 100)}% робочого часу маркетолога. У цій пісочниці система вже зробила за
+              людину приблизно {hours(effect.savedMinutes)} роботи; людині лишилось ~{hours(effect.humanMinutes)}.
+            </p>
+            <Link href="/settings#economy" className="mt-1 inline-block text-xs underline underline-offset-2">Змінити ставку й обсяг</Link>
           </div>
         </div>
         <details className="mt-3 text-xs">
           <summary className="cursor-pointer text-ink-2">З чого складається оцінка (припущення, не вимірювання)</summary>
-          <table className="mt-2 w-full tabular-nums">
-            <thead className="text-ink-2"><tr><th className="text-left font-normal">Дія замість людини</th><th className="text-right font-normal">Скільки разів</th><th className="text-right font-normal">Хв вручну за раз</th></tr></thead>
-            <tbody>
-              {effect.actions.map((x) => (
-                <tr key={x.key} className="border-t border-line"><td>{x.label}</td><td className="text-right">{x.n}</td><td className="text-right">{x.minutes}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <table className="w-full tabular-nums">
+              <thead className="text-ink-2"><tr><th className="text-left font-normal">Дія вручну</th><th className="text-right font-normal">хв за раз</th></tr></thead>
+              <tbody>
+                {Object.values(MANUAL_MINUTES).map((x) => (
+                  <tr key={x.label} className="border-t border-line"><td>{x.label}</td><td className="text-right">{x.minutes}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <table className="w-full tabular-nums">
+              <thead className="text-ink-2"><tr><th className="text-left font-normal">Дія з Collab Desk</th><th className="text-right font-normal">хв за раз</th></tr></thead>
+              <tbody>
+                {Object.values(COLLAB_MINUTES).map((x) => (
+                  <tr key={x.label} className="border-t border-line"><td>{x.label}</td><td className="text-right">{x.minutes}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-ink-2">
+            Мовчазним блогерам іде одне-два нагадування; звіт — 30 хв на хвилю вручну. Гроші = зекономлені години × вартість години з налаштувань.
+          </p>
         </details>
       </Card>
     </div>

@@ -61,7 +61,8 @@ const SLIDES: Slide[] = [
         <ul className="space-y-2">
           <li className="rounded-[16px] bg-surface-2 p-3">тримає базу блогерів без дублів, з аудиторією та етапом розмови;</li>
           <li className="rounded-[16px] bg-surface-2 p-3">ШІ пише кожному персональний лист, програма перевіряє його і сама виправляє помилки;</li>
-          <li className="rounded-[16px] bg-surface-2 p-3">показує, хто відповідає краще, і готує звіт. Замість 16 годин виходить 2–3.</li>
+          <li className="rounded-[16px] bg-surface-2 p-3">показує, хто відповідає краще, і готує звіт. Замість 16 годин на хвилю — менше 2.</li>
+          <li className="rounded-[16px] bg-ink p-3 text-surface">У грошах: при 200 блогерах на місяць це ≈ 60 годин і 15 000 ₴ економії щомісяця, 180 000 ₴ на рік.</li>
         </ul>
       </div>
     ),
