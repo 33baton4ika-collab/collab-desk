@@ -15,6 +15,7 @@ import type {
 } from "@/db/schema";
 import { DEFAULT_WORKSPACE_SETTINGS, type WorkspaceSettings } from "@/db/schema";
 import { DAY_MS, addDays, fromZoned, isoDay, zonedParts } from "@/lib/time";
+import { promoCodeFor } from "@/lib/deals/math";
 import {
   DEMO_BRAND,
   FIRST_NAMES,
@@ -415,6 +416,13 @@ function contactNotes(d: DemoData, seed: number): DemoData["contacts"] {
 /** Typical price per 1000 views, UAH, by platform; audience size moves it (mid-size authors are the best value). */
 const CPM_BASE: Record<Platform, number> = { telegram: 650, youtube: 900, instagram: 750, tiktok: 420 };
 const CPM_SIZE: Record<string, number> = { nano: 1.1, micro: 0.75, mid: 0.95, macro: 1.2, mega: 1.45 };
+/** Share of viewers who buy with the promo code, and the average order, UAH, by niche. Some niches watch but do not buy. */
+const BUY_RATE: Record<string, number> = {
+  beauty: 0.0026, parenting: 0.0024, books: 0.0026, education: 0.002, food: 0.0016, fitness: 0.0016, travel: 0.0008, tech: 0.001, finance: 0.0008, gaming: 0.0005,
+};
+const AVG_ORDER: Record<string, number> = {
+  beauty: 780, parenting: 820, books: 520, education: 900, food: 600, fitness: 850, travel: 950, tech: 1100, finance: 900, gaming: 700,
+};
 
 /**
  * Fees, payments and results for everyone the brand agreed with. A separate random stream,
@@ -443,9 +451,19 @@ function demoDeals(d: DemoData, seed: number): DemoData["deals"] {
       integrationUrl: published ? `https://example.com/demo-integration/${b.handle}` : null,
       views: published ? Math.round(avg * (size === "micro" ? 1.15 : 1) * (0.7 + rng.next() * 0.8)) : null,
       publishedOn: published && at ? at.toISOString().slice(0, 10) : null,
+      promoCode: promoCodeFor(DEMO_BRAND, b.handle),
       createdAt: b.updatedAt as Date,
       updatedAt: b.updatedAt as Date,
     });
+  }
+  // promo-code sales: their own random stream, so fees and views above stay as they were
+  const sales = new Rng(seed + 130_363);
+  for (const x of out) {
+    if (!x.views) continue;
+    const niche = d.bloggers.find((b) => b.id === x.bloggerId)!.niche ?? "";
+    const orders = Math.round(x.views * (BUY_RATE[niche] ?? 0.002) * (0.4 + sales.next() * 1.3));
+    x.orders = orders;
+    x.revenue = Math.round((orders * (AVG_ORDER[niche] ?? 700) * (0.85 + sales.next() * 0.3)) / 10) * 10;
   }
   return out;
 }

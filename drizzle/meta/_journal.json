@@ -64,6 +64,20 @@
       "when": 1797240681806,
       "tag": "0008_demo_deals_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797243617314,
+      "tag": "0009_deals_promo",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797243718273,
+      "tag": "0010_demo_promo_backfill",
+      "breakpoints": true
     }
   ]
 }

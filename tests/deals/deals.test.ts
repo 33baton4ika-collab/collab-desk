@@ -90,3 +90,63 @@ describe("plural", () => {
     expect([1, 2, 5, 11, 12, 21, 22, 25, 111].map((n) => plural(n, f))).toEqual(["угода", "угоди", "угод", "угод", "угод", "угода", "угоди", "угод", "угод"]);
   });
 });
+
+describe("promo codes and payback", () => {
+  it("makes readable codes from the brand and the blogger", async () => {
+    const { promoCodeFor } = await import("@/lib/deals/math");
+    expect(promoCodeFor("«Тиша»", "demo_olena_food_12")).toBe("TYSHA-OLENA12");
+    expect(promoCodeFor("«Тиша»", "@olga.cooks")).toBe("TYSHA-OLGACOOKS");
+    expect(promoCodeFor("Кава", "louisesomewhere")).toBe("KAVA-LOUISESOMEWH");
+  });
+
+  it("payback, profit and cost per buyer", async () => {
+    const { romi, profit, costPerOrder, fmtRomi } = await import("@/lib/deals/math");
+    expect(romi(10_000, 15_000)).toBeCloseTo(0.5);
+    expect(fmtRomi(romi(10_000, 6_000)!)).toBe("−40%");
+    expect(profit(10_000, 0)).toBe(-10_000);
+    expect(costPerOrder(10_000, 40)).toBe(250);
+    expect(romi(10_000, null)).toBeNull();
+  });
+
+  it("demo: every deal has a unique code; published ones have sales, some do not pay off", () => {
+    const d = generateDemo({ now: new Date("2026-12-12T10:00:00Z"), workspaceId: "00000000-0000-4000-8000-000000000001" });
+    const codes = d.deals.map((x) => x.promoCode);
+    expect(new Set(codes).size).toBe(codes.length);
+    const sold = d.deals.filter((x) => x.views);
+    expect(sold.every((x) => x.revenue !== null && x.revenue !== undefined && x.orders !== null)).toBe(true);
+    expect(d.deals.filter((x) => !x.views).every((x) => x.revenue == null)).toBe(true);
+    const losing = sold.filter((x) => x.revenue! < x.fee!).length;
+    expect(losing).toBeGreaterThan(0);
+    expect(losing).toBeLessThan(sold.length / 2);
+  });
+
+  it("saving without a code creates one, and a taken code is refused", async () => {
+    const db = await createTestDb();
+    const [ws] = await db.insert(workspaces).values({ kind: "demo", name: "W" }).returning();
+    const mk = (h: string) =>
+      db.insert(bloggers).values({ workspaceId: ws.id, name: h, handle: h, handleNorm: h, platform: "telegram", profileUrl: `https://t.me/${h}`, profileUrlNorm: `t.me/${h}`, status: "agreed" }).returning();
+    const [[a], [b]] = await Promise.all([mk("olga"), mk("ira")]);
+    expect(await saveDeal(db, ws.id, a.id, { ...empty, fee: "5000" })).toEqual({ ok: true });
+    const [da] = await db.select().from(deals);
+    expect(da.promoCode).toMatch(/^[A-Z]+-OLGA$/);
+    expect(await saveDeal(db, ws.id, b.id, { ...empty, fee: "5000", promoCode: da.promoCode! })).toMatchObject({ ok: false, error: expect.stringContaining("інший блогер") });
+    expect(await saveDeal(db, ws.id, a.id, { ...empty, fee: "5000", promoCode: da.promoCode!, orders: "10", revenue: "9 000" })).toEqual({ ok: true });
+    const m = await moneyOverview(db, ws.id);
+    expect(m.totals).toMatchObject({ revenue: 9000, profit: 4000, sold: 1, paidOff: 1 });
+  });
+
+  it("the promo backfill fills old sandboxes the same way", async () => {
+    const db = await createTestDb();
+    const [ws] = await db.insert(workspaces).values({ kind: "demo", name: "W" }).returning();
+    await insertDemo(db, generateDemo({ now: new Date("2026-12-12T10:00:00Z"), workspaceId: ws.id }));
+    await db.update(deals).set({ promoCode: null, orders: null, revenue: null });
+    for (const stmt of readFileSync(new URL("../../drizzle/0010_demo_promo_backfill.sql", import.meta.url), "utf8").split("--> statement-breakpoint")) {
+      await db.execute(sql.raw(stmt));
+    }
+    const rows = await db.select().from(deals);
+    expect(rows.every((r) => /^TYSHA-[A-Z0-9]+$/.test(r.promoCode ?? ""))).toBe(true);
+    expect(new Set(rows.map((r) => r.promoCode)).size).toBe(rows.length);
+    expect(rows.filter((r) => r.views).every((r) => r.revenue !== null && r.orders !== null)).toBe(true);
+    expect(rows.filter((r) => !r.views).every((r) => r.revenue === null)).toBe(true);
+  });
+});

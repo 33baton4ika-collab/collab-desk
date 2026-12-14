@@ -208,7 +208,8 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 /**
  * The money side of a collaboration: one deal per blogger. Fee in whole hryvnias.
- * Views and the link are filled in once the integration is out; cost per 1000 views is derived, never stored.
+ * Views, the link and promo-code sales are filled in once the integration is out; cost per 1000 views,
+ * profit and payback are derived, never stored.
  */
 export const deals = pgTable(
   "deals",
@@ -222,12 +223,21 @@ export const deals = pgTable(
     payment: paymentStatus("payment").notNull().default("unpaid"),
     integrationUrl: text("integration_url"),
     views: integer("views"),
+    /** The blogger's own promo code: sales that use it are this integration's result. */
+    promoCode: text("promo_code"),
+    /** Orders and revenue with the promo code, UAH, copied from the shop's report. */
+    orders: integer("orders"),
+    revenue: integer("revenue"),
     publishedOn: date("published_on"),
     note: text("note"),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("deals_blogger_uq").on(t.bloggerId), index("deals_ws_idx").on(t.workspaceId)],
+  (t) => [
+    uniqueIndex("deals_blogger_uq").on(t.bloggerId),
+    index("deals_ws_idx").on(t.workspaceId),
+    uniqueIndex("deals_ws_promo_uq").on(t.workspaceId, t.promoCode),
+  ],
 );
 
 export type ImportRowError = { row: number; field?: string; message: string; kind?: "error" | "duplicate" };

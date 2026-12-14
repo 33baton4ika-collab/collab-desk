@@ -86,6 +86,8 @@ test("money: budget, payments and cost per 1000 views, and a deal can be edited 
   await page.goto("/money");
   await expect(page.getByRole("heading", { name: "Інтеграції й гроші" })).toBeVisible();
   await expect(page.getByText("Бюджет на інтеграції")).toBeVisible();
+  await expect(page.getByText("Виручка за промокодами")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Окупність: де інтеграції продають" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "За розміром аудиторії" })).toBeVisible();
   await page.locator(`main a[href^="/bloggers/"]`).first().click();
   await expect(page.getByRole("heading", { name: "Угода й результат" })).toBeVisible();

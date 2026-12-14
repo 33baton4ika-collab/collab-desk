@@ -123,6 +123,7 @@ export async function saveDealAction(prev: DealState, form: FormData): Promise<D
     const { saveDeal } = await import("@/lib/deals/deals");
     const r = await saveDeal(db, ws.id, bloggerId, {
       fee: get("fee"), payment: get("payment"), integrationUrl: get("integrationUrl"), views: get("views"), publishedOn: get("publishedOn"), note: get("note"),
+      promoCode: get("promoCode"), orders: get("orders"), revenue: get("revenue"),
     });
     if (!r.ok) return { ...prev, error: r.error };
     revalidatePath(`/bloggers/${bloggerId}`);

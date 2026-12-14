@@ -9,6 +9,7 @@ const LABEL: Record<PaymentStatus, string> = { unpaid: "Не оплачено", 
 
 export type DealValues = {
   fee: number | null; payment: PaymentStatus; integrationUrl: string | null; views: number | null; publishedOn: string | null; note: string | null;
+  promoCode: string | null; orders: number | null; revenue: number | null;
 };
 
 /** The money side of a collaboration, in one small form. Cost per 1000 views is calculated on the page. */
@@ -35,6 +36,18 @@ export function DealForm({ bloggerId, deal }: { bloggerId: string; deal: DealVal
         <label className="space-y-1 text-xs text-ink-2">
           Дата виходу
           <input name="publishedOn" type="date" defaultValue={deal?.publishedOn ?? ""} className={field} />
+        </label>
+        <label className="col-span-2 space-y-1 text-xs text-ink-2 sm:col-span-1">
+          Промокод блогера
+          <input name="promoCode" defaultValue={deal?.promoCode ?? ""} placeholder="створиться сам" className={`${field} font-mono uppercase`} />
+        </label>
+        <label className="space-y-1 text-xs text-ink-2">
+          Замовлень за промокодом
+          <input name="orders" inputMode="numeric" defaultValue={deal?.orders ?? ""} placeholder="зі звіту магазину" className={field} />
+        </label>
+        <label className="space-y-1 text-xs text-ink-2">
+          Виручка за промокодом, грн
+          <input name="revenue" inputMode="numeric" defaultValue={deal?.revenue ?? ""} placeholder="48000" className={field} />
         </label>
         <label className="col-span-2 space-y-1 text-xs text-ink-2">
           Посилання на інтеграцію

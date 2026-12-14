@@ -18,7 +18,7 @@ import { StatsControls } from "./stats-controls";
 import { StatusActions } from "./status-actions";
 import { StageTrack } from "@/components/stage-track";
 import { DealForm } from "./deal-form";
-import { PAYMENT_LABEL, cpm, workspaceCpm } from "@/lib/deals/deals";
+import { PAYMENT_LABEL, costPerOrder, cpm, fmtRomi, profit, romi, workspaceCpm } from "@/lib/deals/deals";
 
 // generating a draft makes two AI calls
 export const maxDuration = 60;
@@ -203,31 +203,61 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
   );
 }
 
-/** Fee, payment and the result in numbers; cost per 1000 views is compared with the workspace average. */
-function DealSummary({ deal, avgCpm }: { deal: { fee: number | null; payment: keyof typeof PAYMENT_LABEL; views: number | null; integrationUrl: string | null } | null; avgCpm: number | null }) {
-  if (!deal) return <p className="mb-3 text-sm text-ink-2">Угоди ще немає. Коли домовитеся, впишіть гонорар; після виходу інтеграції додайте перегляди й посилання.</p>;
+/** Fee, payment and the result in numbers; cost per 1000 views is compared with the workspace average, sales give the payback. */
+function DealSummary({ deal, avgCpm }: {
+  deal: { fee: number | null; payment: keyof typeof PAYMENT_LABEL; views: number | null; integrationUrl: string | null; promoCode: string | null; orders: number | null; revenue: number | null } | null;
+  avgCpm: number | null;
+}) {
+  if (!deal) return <p className="mb-3 text-sm text-ink-2">Угоди ще немає. Коли домовитеся, впишіть гонорар: промокод для блогера створиться сам. Після виходу додайте перегляди, а з магазину — замовлення й виручку за промокодом.</p>;
   const price = cpm(deal.fee, deal.views);
   const diff = price && avgCpm ? Math.round(((price - avgCpm) / avgCpm) * 100) : null;
   const tone = deal.payment === "paid" ? "bg-mint text-mint-ink" : deal.payment === "prepaid" ? "bg-cream text-cream-ink" : "bg-rose text-rose-ink";
+  const r = romi(deal.fee, deal.revenue);
+  const gain = profit(deal.fee, deal.revenue);
+  const perOrder = costPerOrder(deal.fee, deal.orders);
+  const box = "rounded-[16px] bg-surface-2 p-3";
   return (
-    <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <div className="rounded-[16px] bg-surface-2 p-3">
-        <div className="text-xs text-ink-2">Гонорар</div>
-        <div className="mt-1 text-lg font-semibold tabular-nums">{deal.fee ? `${fmtInt(deal.fee)} ₴` : "—"}</div>
+    <div className="mb-4 space-y-2">
+      <div className="grid grid-cols-2 gap-2 2xl:grid-cols-4">
+        <div className={box}>
+          <div className="text-xs text-ink-2">Гонорар</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums">{deal.fee ? `${fmtInt(deal.fee)} ₴` : "—"}</div>
+        </div>
+        <div className={box}>
+          <div className="text-xs text-ink-2">Оплата</div>
+          <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}>{PAYMENT_LABEL[deal.payment]}</span>
+        </div>
+        <div className={box}>
+          <div className="text-xs text-ink-2">Перегляди</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums">{deal.views ? fmtCompact(deal.views) : "—"}</div>
+          {deal.integrationUrl && <a href={deal.integrationUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">інтеграція ↗</a>}
+        </div>
+        <div className="rounded-[16px] bg-sky p-3 text-sky-ink">
+          <div className="text-xs">Ціна 1000 переглядів</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums">{price ? `${fmtInt(price)} ₴` : "—"}</div>
+          {diff !== null && <div className="text-xs">{diff <= -5 ? `на ${-diff}% дешевше за середню` : diff >= 5 ? `на ${diff}% дорожче за середню` : "як у середньому"}</div>}
+        </div>
       </div>
-      <div className="rounded-[16px] bg-surface-2 p-3">
-        <div className="text-xs text-ink-2">Оплата</div>
-        <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}>{PAYMENT_LABEL[deal.payment]}</span>
-      </div>
-      <div className="rounded-[16px] bg-surface-2 p-3">
-        <div className="text-xs text-ink-2">Перегляди</div>
-        <div className="mt-1 text-lg font-semibold tabular-nums">{deal.views ? fmtCompact(deal.views) : "—"}</div>
-        {deal.integrationUrl && <a href={deal.integrationUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">інтеграція ↗</a>}
-      </div>
-      <div className="rounded-[16px] bg-sky p-3 text-sky-ink">
-        <div className="text-xs">Ціна 1000 переглядів</div>
-        <div className="mt-1 text-lg font-semibold tabular-nums">{price ? `${fmtInt(price)} ₴` : "—"}</div>
-        {diff !== null && <div className="text-xs">{diff <= -5 ? `на ${-diff}% дешевше за середню` : diff >= 5 ? `на ${diff}% дорожче за середню` : "як у середньому"}</div>}
+      <div className="grid grid-cols-2 gap-2 2xl:grid-cols-4">
+        <div className={box}>
+          <div className="text-xs text-ink-2">Промокод</div>
+          <div className="mt-1 break-all font-mono text-sm font-semibold">{deal.promoCode ?? "—"}</div>
+        </div>
+        <div className={box}>
+          <div className="text-xs text-ink-2">Замовлень за промокодом</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums">{deal.orders ?? "—"}</div>
+          {perOrder !== null && <div className="text-xs text-ink-2">клієнт коштував {fmtInt(perOrder)} ₴</div>}
+        </div>
+        <div className={box}>
+          <div className="text-xs text-ink-2">Виручка</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums">{deal.revenue !== null ? `${fmtInt(deal.revenue)} ₴` : "—"}</div>
+          {gain !== null && <div className="text-xs text-ink-2">{gain >= 0 ? "прибуток" : "збиток"} {fmtInt(Math.abs(gain))} ₴</div>}
+        </div>
+        <div className={`rounded-[16px] p-3 ${r === null ? "bg-surface-2" : r >= 0 ? "bg-mint text-mint-ink" : "bg-rose text-rose-ink"}`}>
+          <div className="text-xs">Окупність</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums">{r === null ? "—" : fmtRomi(r)}</div>
+          <div className="text-xs">{r === null ? "з’явиться після продажів" : r >= 0 ? "інтеграція окупилась" : "не окупилась"}</div>
+        </div>
       </div>
     </div>
   );
