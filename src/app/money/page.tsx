@@ -68,7 +68,13 @@ async function Money() {
         <Card title="Висновок">
           {bestRomi && (
             <p className="mb-2 text-sm">
-              {bestRomi.romi! >= (t.romi ?? 0) ? (
+              {Math.abs(bestRomi.romi! - (t.romi ?? 0)) < 0.1 ? (
+                <>
+                  Найстабільніше окупаються автори з аудиторією <span className="font-medium">{bestRomi.label}</span>:{" "}
+                  <span className="font-medium">{fmtRomi(bestRomi.romi!)}</span> на {bestRomi.sold} {plural(bestRomi.sold, ["інтеграції", "інтеграціях", "інтеграціях"])},
+                  на рівні середнього ({t.romi === null ? "—" : fmtRomi(t.romi)}).
+                </>
+              ) : bestRomi.romi! > (t.romi ?? 0) ? (
                 <>
                   Найкраще окупаються автори з аудиторією <span className="font-medium">{bestRomi.label}</span>:{" "}
                   <span className="font-medium">{fmtRomi(bestRomi.romi!)}</span> проти {t.romi === null ? "—" : fmtRomi(t.romi)} у середньому (
