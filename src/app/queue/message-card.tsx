@@ -101,7 +101,7 @@ export function MessageCard({ m, fix = null }: { m: QueueItem; fix?: Fix | null 
 
       {!editing && m.status !== "needs_review" && (
         <div className="rounded-[18px] border border-line p-2.5">
-          <p className="mb-1.5 px-1 text-xs text-ink-2">Надіслати самій: іконка відкриває канал, 💬 копіює текст під нього, ✓ позначає надісланим</p>
+          <p className="mb-1.5 px-1 text-xs text-ink-2">Надіслати вручну: іконка відкриває канал, 💬 копіює текст під нього, ✓ позначає надісланим</p>
           <ChannelBar
             compact
             blogger={{ id: m.bloggerId, platform: m.platform, profileUrl: m.profileUrl, email: m.email, contactOther: m.contactOther }}
@@ -133,7 +133,7 @@ export function MessageCard({ m, fix = null }: { m: QueueItem; fix?: Fix | null 
             <button disabled={busy} className="rounded-full border border-line px-3 py-1.5 text-sm disabled:opacity-50">Відхилити</button>
           </form>
           <button disabled={busy} onClick={() => setEditing(true)} className="px-1 text-xs text-ink-2 underline-offset-2 hover:underline disabled:opacity-50">
-            Виправити самій
+            Виправити вручну
           </button>
         </div>
       )}

@@ -226,7 +226,7 @@ export async function logWrittenAction(bloggerId: string, kind: "email" | "teleg
     const { db, ws } = await requireWorkspace();
     const [b] = await db.select({ id: bloggers.id }).from(bloggers).where(and(eq(bloggers.id, bloggerId), eq(bloggers.workspaceId, ws.id))).limit(1);
     if (!b) return { ok: false, error: "Блогера не знайдено" };
-    await db.insert(contactLog).values({ bloggerId, channel: kind === "link" ? "other" : kind, summary: `Написала: ${purpose.slice(0, 200)}` });
+    await db.insert(contactLog).values({ bloggerId, channel: kind === "link" ? "other" : kind, summary: `Надіслано: ${purpose.slice(0, 200)}` });
     refresh(bloggerId);
     return { ok: true };
   } catch (e) {

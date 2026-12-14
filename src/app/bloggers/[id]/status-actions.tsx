@@ -11,8 +11,8 @@ const LABEL: Partial<Record<BloggerStatus, string>> = {
   replied: "Відповів ↩",
   agreed: "Домовились ✓",
   published: "Інтеграція вийшла ★",
-  declined: "Відмовився",
-  no_response: "Так і не відповів",
+  declined: "Відмова",
+  no_response: "Немає відповіді",
 };
 
 /** Forward buttons for the next stage, and "back" that undoes the last manual click. */

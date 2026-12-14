@@ -125,7 +125,7 @@ export function ChannelBar({ blogger, message: initial = null, compact = false, 
         const r = await logWrittenAction(blogger.id, ch.kind, `${script.purpose} (${VIA[ch.kind]})`);
         if (!r.ok) return setStatus({ tone: "err", text: r.error ?? "Помилка" });
         setSentKey(ch.key);
-        setStatus({ tone: "ok", text: `Записано в журнал: написала через ${VIA[ch.kind]}.` });
+        setStatus({ tone: "ok", text: `Записано в журнал: надіслано через ${VIA[ch.kind]}.` });
       });
       return;
     }
@@ -165,8 +165,8 @@ export function ChannelBar({ blogger, message: initial = null, compact = false, 
               </button>
               <button type="button" onClick={() => tick(ch)} disabled={!!busy}
                 className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${done ? "bg-white/70" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
-                title={`Позначити: написала через ${VIA[ch.kind]}`} aria-label={`Написала через ${VIA[ch.kind]}`} aria-pressed={done}>
-                <Check aria-hidden size={14} strokeWidth={2.4} /> {done ? "написала" : "написала?"}
+                title={`Позначити: надіслано через ${VIA[ch.kind]}`} aria-label={`Надіслано через ${VIA[ch.kind]}`} aria-pressed={done}>
+                <Check aria-hidden size={14} strokeWidth={2.4} /> {done ? "надіслано" : "надіслано?"}
               </button>
             </span>
           );
