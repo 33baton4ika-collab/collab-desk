@@ -82,3 +82,11 @@ describe("deals in the demo and on the money page", () => {
     expect(rows[0]).toMatchObject({ fee: 9000, views: 30000, payment: "paid" });
   });
 });
+
+describe("plural", () => {
+  it("follows Ukrainian rules", async () => {
+    const { plural } = await import("@/lib/format");
+    const f: [string, string, string] = ["угода", "угоди", "угод"];
+    expect([1, 2, 5, 11, 12, 21, 22, 25, 111].map((n) => plural(n, f))).toEqual(["угода", "угоди", "угод", "угод", "угод", "угода", "угоди", "угод", "угод"]);
+  });
+});

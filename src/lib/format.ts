@@ -21,3 +21,13 @@ export function fmtDate(d: Date | string, withTime = false): string {
 }
 
 export const PLATFORM_LABEL = { telegram: "Telegram", youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok" } as const;
+
+/** Ukrainian plural: plural(22, ["угода", "угоди", "угод"]) → "угоди". */
+export function plural(n: number, [one, few, many]: [string, string, string]): string {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b >= 2 && b <= 4) return few;
+  return many;
+}

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { requireWorkspace } from "@/lib/current-workspace";
 import { PAYMENT_LABEL, moneyOverview, type Group } from "@/lib/deals/deals";
-import { PLATFORM_LABEL, fmtCompact, fmtInt } from "@/lib/format";
+import { PLATFORM_LABEL, fmtCompact, fmtInt, plural } from "@/lib/format";
 import { nicheLabel } from "@/lib/messages/render";
 
 export const metadata = { title: "Інтеграції й гроші · Collab Desk" };
@@ -46,17 +46,17 @@ async function Money() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Tile tone="bg-sky text-sky-ink" label="Бюджет на інтеграції" value={uah(t.budget)} note={`${t.deals} угод`} />
+        <Tile tone="bg-sky text-sky-ink" label="Бюджет на інтеграції" value={uah(t.budget)} note={`${t.deals} ${plural(t.deals, ["угода", "угоди", "угод"])}`} />
         <Tile tone="bg-mint text-mint-ink" label="Оплачено повністю" value={uah(t.paid)} />
         <Tile tone="bg-rose text-rose-ink" label="Ще не закрито оплатою" value={uah(t.unpaid + t.prepaid)} note={t.prepaid ? `з них ${uah(t.prepaid)} — угоди з передоплатою` : undefined} />
-        <Tile tone="bg-lilac text-lilac-ink" label="Ціна 1000 переглядів" value={uah(t.cpm)} note={`${t.published} інтеграцій, ${fmtCompact(t.views)} переглядів`} />
+        <Tile tone="bg-lilac text-lilac-ink" label="Ціна 1000 переглядів" value={uah(t.cpm)} note={`${t.published} ${plural(t.published, ["інтеграція", "інтеграції", "інтеграцій"])}, ${fmtCompact(t.views)} переглядів`} />
       </div>
 
       {best && (
         <Card title="Висновок">
           <p className="text-sm">
             Найвигідніше працюють автори з аудиторією <span className="font-medium">{best.label}</span>: 1000 переглядів коштує{" "}
-            <span className="font-medium">{uah(best.cpm)}</span> проти {uah(t.cpm)} у середньому ({best.published} інтеграцій). Варто
+            <span className="font-medium">{uah(best.cpm)}</span> проти {uah(t.cpm)} у середньому ({best.published} {plural(best.published, ["інтеграція", "інтеграції", "інтеграцій"])}). Варто
             закладати в план більше таких блогерів.
           </p>
         </Card>
