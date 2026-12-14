@@ -12,7 +12,7 @@ const ITEMS: { href: string; label: string; icon: LucideIcon; badge?: keyof NavC
   { href: "/bloggers", label: "Блогери", icon: Users, badge: "bloggers" },
   { href: "/queue", label: "Листи на перевірку", icon: MailCheck, badge: "queue" },
   { href: "/analytics", label: "Хто відповідає", icon: BarChart3 },
-  { href: "/money", label: "Інтеграції й гроші", icon: Wallet },
+  { href: "/money", label: "Інтеграції та гроші", icon: Wallet },
   { href: "/report", label: "Звіт", icon: FileText },
   { href: "/import", label: "Імпорт", icon: Upload },
   { href: "/settings", label: "Налаштування", icon: Settings },

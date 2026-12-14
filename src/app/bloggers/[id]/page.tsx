@@ -100,7 +100,12 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <div className="space-y-4">
-        <IdBadge b={b} subscribers={latestOk?.subscribers ?? null} avgViews={latestOk?.avgViews ?? null} />
+        <IdBadge
+          b={b}
+          subscribers={latestOk?.subscribers ?? null}
+          avgViews={latestOk?.avgViews ?? null}
+          promo={data.deal?.promoCode ? { code: data.deal.promoCode, orders: data.deal.orders, revenue: data.deal.revenue } : null}
+        />
         <Card title="Контакти">
           <dl className="space-y-2 text-sm">
             <div><dt className="text-xs text-ink-2">Email</dt><dd className="[overflow-wrap:anywhere]">{b.email ? <>{b.email.split("@")[0]}@<wbr />{b.email.split("@").slice(1).join("@")}</> : "—"}</dd></div>

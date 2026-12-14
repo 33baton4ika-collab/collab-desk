@@ -6,7 +6,7 @@ import { PAYMENT_LABEL, costPerOrder, fmtRomi, moneyOverview, type Group } from 
 import { PLATFORM_LABEL, fmtCompact, fmtInt, plural } from "@/lib/format";
 import { nicheLabel } from "@/lib/messages/render";
 
-export const metadata = { title: "Інтеграції й гроші · Collab Desk" };
+export const metadata = { title: "Інтеграції та гроші · Collab Desk" };
 
 const uah = (n: number | null) => (n === null ? "—" : `${fmtInt(n)} ₴`);
 /** Fewer finished integrations than this in a group: shown, but no conclusion drawn. */
@@ -16,7 +16,7 @@ export default function MoneyPage() {
   return (
     <main className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Інтеграції й гроші</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Інтеграції та гроші</h1>
         <p className="max-w-2xl text-sm text-ink-2">
           Що відбувається після «Домовились»: скільки коштують інтеграції, що вже оплачено і скільки вони заробили. У кожного блогера свій
           промокод, тож продажі з нього — результат саме його інтеграції. Окупність = (виручка − гонорар) / гонорар: +50% означає, що

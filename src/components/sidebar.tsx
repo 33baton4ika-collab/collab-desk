@@ -41,7 +41,7 @@ const railBtn = "grid size-10 shrink-0 place-items-center rounded-full text-whit
 /** Black icon rail: logo, sections, theme switch and sandbox reset. Horizontal strip on phones. */
 export function Sidebar() {
   return (
-    <aside className="flex flex-wrap items-center gap-2 px-1 py-1 md:sticky md:flex-nowrap md:top-8 md:h-[calc(100vh-4rem)] md:w-14 md:flex-col md:px-0 md:py-3">
+    <aside className="relative z-40 flex flex-wrap items-center gap-2 px-1 py-1 md:sticky md:flex-nowrap md:top-8 md:h-[calc(100vh-4rem)] md:w-14 md:flex-col md:px-0 md:py-3">
       <Link href="/" aria-label="Collab Desk: на дашборд" className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-cream text-[13px] font-bold text-cream-ink md:mb-4">
         CD
       </Link>

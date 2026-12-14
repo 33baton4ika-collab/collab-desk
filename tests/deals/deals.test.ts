@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { bloggers, deals, workspaces } from "@/db/schema";
 import { generateDemo } from "@/lib/demo/generate";
 import { insertDemo } from "@/lib/demo/insert";
-import { cpm, moneyOverview, parseDeal, saveDeal, workspaceCpm } from "@/lib/deals/deals";
+import { cpm, moneyForPeriod, moneyOverview, parseDeal, saveDeal, workspaceCpm } from "@/lib/deals/deals";
 import { createTestDb } from "../helpers/db";
 
 const empty = { fee: "", payment: "unpaid", integrationUrl: "", views: "", publishedOn: "", note: "" };
@@ -148,5 +148,22 @@ describe("promo codes and payback", () => {
     expect(new Set(rows.map((r) => r.promoCode)).size).toBe(rows.length);
     expect(rows.filter((r) => r.views).every((r) => r.revenue !== null && r.orders !== null)).toBe(true);
     expect(rows.filter((r) => !r.views).every((r) => r.revenue === null)).toBe(true);
+  });
+});
+
+describe("money for the weekly report", () => {
+  it("counts only integrations that came out in the week, and the totals over all time", async () => {
+    const db = await createTestDb();
+    const [ws] = await db.insert(workspaces).values({ kind: "demo", name: "W" }).returning();
+    await insertDemo(db, generateDemo({ now: new Date("2026-12-12T10:00:00Z"), workspaceId: ws.id }));
+    const all = await db.select().from(deals);
+    const days = all.map((d) => d.publishedOn).filter(Boolean).sort() as string[];
+    const last = days.at(-1)!;
+    const from = new Date(Date.parse(`${last}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
+    const m = await moneyForPeriod(db, ws.id, from, last);
+    const inWeek = all.filter((d) => d.publishedOn && d.publishedOn >= from && d.publishedOn <= last);
+    expect(m.week.published).toBe(inWeek.length);
+    expect(m.week.fees).toBe(inWeek.reduce((a, d) => a + (d.fee ?? 0), 0));
+    expect(m.total.sold).toBe(all.filter((d) => d.revenue !== null).length);
   });
 });

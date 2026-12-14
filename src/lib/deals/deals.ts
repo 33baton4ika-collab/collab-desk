@@ -177,3 +177,36 @@ export async function workspaceCpm(db: DB, workspaceId: string): Promise<number 
   const done = rows.filter((r) => r.fee && r.views);
   return cpm(done.reduce((a, r) => a + r.fee!, 0), done.reduce((a, r) => a + r.views!, 0));
 }
+
+/** Money of the integrations that came out between two days (inclusive): for the weekly report. */
+export async function moneyForPeriod(db: DB, workspaceId: string, fromDay: string, toDay: string) {
+  const rows = await db
+    .select({ fee: deals.fee, views: deals.views, orders: deals.orders, revenue: deals.revenue, publishedOn: deals.publishedOn, name: bloggers.name, bloggerId: deals.bloggerId })
+    .from(deals)
+    .innerJoin(bloggers, eq(deals.bloggerId, bloggers.id))
+    .where(eq(deals.workspaceId, workspaceId));
+  const inWeek = rows.filter((r) => r.publishedOn && r.publishedOn >= fromDay && r.publishedOn <= toDay);
+  const sum = (xs: (number | null)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
+  const sold = inWeek.filter((r) => r.fee && r.revenue !== null);
+  const allSold = rows.filter((r) => r.fee && r.revenue !== null);
+  const ranked = sold.map((r) => ({ ...r, romi: romi(r.fee, r.revenue)! })).sort((a, b) => b.romi - a.romi);
+  return {
+    week: {
+      published: inWeek.length,
+      fees: sum(inWeek.map((r) => r.fee)),
+      views: sum(inWeek.map((r) => r.views)),
+      orders: sum(sold.map((r) => r.orders)),
+      revenue: sum(sold.map((r) => r.revenue)),
+      romi: romi(sum(sold.map((r) => r.fee)), sum(sold.map((r) => r.revenue))),
+      best: ranked[0] ?? null,
+      worst: ranked.length > 1 ? ranked[ranked.length - 1] : null,
+    },
+    total: {
+      budget: sum(rows.map((r) => r.fee)),
+      revenue: sum(allSold.map((r) => r.revenue)),
+      romi: romi(sum(allSold.map((r) => r.fee)), sum(allSold.map((r) => r.revenue))),
+      paidOff: allSold.filter((r) => (r.revenue ?? 0) >= (r.fee ?? 0)).length,
+      sold: allSold.length,
+    },
+  };
+}

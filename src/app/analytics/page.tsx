@@ -113,7 +113,7 @@ async function Analytics() {
         )}
       </Card>
 
-      <Card id="savings" title="Було / стало: години й гроші">
+      <Card id="savings" title="Було / стало: години та гроші">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <p className="text-sm">Одна хвиля на 50 блогерів:</p>

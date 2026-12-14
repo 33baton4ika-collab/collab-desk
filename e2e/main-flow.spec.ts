@@ -84,7 +84,7 @@ test("flagged letter: the fix is shown as before/after and approved in one click
 
 test("money: budget, payments and cost per 1000 views, and a deal can be edited on the blogger page", async ({ page }) => {
   await page.goto("/money");
-  await expect(page.getByRole("heading", { name: "Інтеграції й гроші" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Інтеграції та гроші" })).toBeVisible();
   await expect(page.getByText("Бюджет на інтеграції")).toBeVisible();
   await expect(page.getByText("Виручка за промокодами")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Окупність: де інтеграції продають" })).toBeVisible();

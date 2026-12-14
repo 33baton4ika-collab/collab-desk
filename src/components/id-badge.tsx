@@ -1,11 +1,13 @@
 import type { BloggerStatus, Platform } from "@/db/schema";
-import { PLATFORM_LABEL, fmtCompact } from "@/lib/format";
+import { PLATFORM_LABEL, fmtCompact, fmtInt } from "@/lib/format";
 import { StatusBadge } from "./status-badge";
 
 /** The blogger as an ID card: name, platform, audience and the stage of the conversation. */
-export function IdBadge({ b, subscribers, avgViews }: {
+export function IdBadge({ b, subscribers, avgViews, promo = null }: {
   b: { name: string; handle: string; platform: Platform; niche: string | null; profileUrl: string; status: BloggerStatus; createdAt: Date };
   subscribers: number | null; avgViews: number | null;
+  /** The blogger's promo code and its sales, once there is a deal. */
+  promo?: { code: string; orders: number | null; revenue: number | null } | null;
 }) {
   return (
     <div className="relative pt-5">
@@ -40,6 +42,21 @@ export function IdBadge({ b, subscribers, avgViews }: {
             <dd className="text-xl font-semibold tabular-nums">{fmtCompact(avgViews)}</dd>
           </div>
         </dl>
+        {promo && (
+          <div className="relative mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[16px] bg-ink px-3 py-2.5 text-surface">
+            <div>
+              <div className="text-[11px] opacity-70">Промокод</div>
+              <div className="font-mono text-sm font-semibold tracking-wide">{promo.code}</div>
+            </div>
+            {promo.revenue !== null && (
+              <div className="text-right text-[11px] opacity-80">
+                {promo.orders ?? 0} замовл.
+                <br />
+                {fmtInt(promo.revenue)} ₴ виручки
+              </div>
+            )}
+          </div>
+        )}
         <p className="relative mt-4 border-t border-dashed border-line pt-3 text-[11px] text-ink-2">
           У базі з <span className="text-ink">{b.createdAt.toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })}</span>
         </p>
