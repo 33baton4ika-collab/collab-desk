@@ -196,6 +196,34 @@ export const statusHistory = pgTable(
   (t) => [index("status_history_blogger_idx").on(t.bloggerId, t.at)],
 );
 
+export const PAYMENT_STATUSES = ["unpaid", "prepaid", "paid"] as const;
+export const paymentStatus = pgEnum("payment_status", PAYMENT_STATUSES);
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/**
+ * The money side of a collaboration: one deal per blogger. Fee in whole hryvnias.
+ * Views and the link are filled in once the integration is out; cost per 1000 views is derived, never stored.
+ */
+export const deals = pgTable(
+  "deals",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    bloggerId: uuid("blogger_id")
+      .notNull()
+      .references(() => bloggers.id, { onDelete: "cascade" }),
+    fee: integer("fee"),
+    payment: paymentStatus("payment").notNull().default("unpaid"),
+    integrationUrl: text("integration_url"),
+    views: integer("views"),
+    publishedOn: date("published_on"),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("deals_blogger_uq").on(t.bloggerId), index("deals_ws_idx").on(t.workspaceId)],
+);
+
 export type ImportRowError = { row: number; field?: string; message: string; kind?: "error" | "duplicate" };
 
 export const importBatches = pgTable("import_batches", {

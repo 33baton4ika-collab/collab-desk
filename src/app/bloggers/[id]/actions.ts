@@ -111,3 +111,26 @@ export async function addContactAction(prev: ContactState, form: FormData): Prom
     return { ...prev, error: "Не вдалося зберегти. Спробуйте ще раз." };
   }
 }
+
+export type DealState = { error: string | null; ok: number };
+
+/** Fee, payment, link and views of the integration. */
+export async function saveDealAction(prev: DealState, form: FormData): Promise<DealState> {
+  const bloggerId = String(form.get("bloggerId") ?? "");
+  const get = (k: string) => String(form.get(k) ?? "").slice(0, 600);
+  try {
+    const { db, ws } = await requireWorkspace();
+    const { saveDeal } = await import("@/lib/deals/deals");
+    const r = await saveDeal(db, ws.id, bloggerId, {
+      fee: get("fee"), payment: get("payment"), integrationUrl: get("integrationUrl"), views: get("views"), publishedOn: get("publishedOn"), note: get("note"),
+    });
+    if (!r.ok) return { ...prev, error: r.error };
+    revalidatePath(`/bloggers/${bloggerId}`);
+    revalidatePath("/money");
+    return { error: null, ok: prev.ok + 1 };
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[deal] save failed", e);
+    return { ...prev, error: "Не вдалося зберегти. Спробуйте ще раз." };
+  }
+}

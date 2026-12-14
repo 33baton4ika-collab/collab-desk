@@ -5,6 +5,7 @@ import type {
   bloggerStats,
   contactLog,
   bloggers,
+  deals,
   emailEvents,
   followupTasks,
   messageChecks,
@@ -19,6 +20,7 @@ import {
   FIRST_NAMES,
   LAST_NAMES,
   surnameFor,
+  sizeBucket,
   NICHES,
   SIZE_BUCKETS,
   TEMPLATES,
@@ -65,6 +67,7 @@ export type DemoData = {
   events: Ins<typeof emailEvents>[];
   followups: Ins<typeof followupTasks>[];
   contacts: Ins<typeof contactLog>[];
+  deals: Ins<typeof deals>[];
 };
 
 const CONTACTED = 170;
@@ -113,7 +116,7 @@ export const DEMO_SEED = 1;
 
 export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: number; now: Date; workspaceId: string }): DemoData {
   const rng = new Rng(seed);
-  const out: DemoData = { templates: [], bloggers: [], stats: [], history: [], messages: [], checks: [], events: [], followups: [], contacts: [] };
+  const out: DemoData = { templates: [], bloggers: [], stats: [], history: [], messages: [], checks: [], events: [], followups: [], contacts: [], deals: [] };
 
   const tpl = TEMPLATES.map((t) => ({ ...t, id: rng.uuid() }));
   out.templates = tpl.map((t) => ({
@@ -290,6 +293,7 @@ export function generateDemo({ seed = DEMO_SEED, now, workspaceId }: { seed?: nu
     blogger.updatedAt = history[history.length - 1].at;
   }
   out.contacts = contactNotes(out, seed);
+  out.deals = demoDeals(out, seed);
   return out;
 }
 
@@ -408,6 +412,44 @@ function contactNotes(d: DemoData, seed: number): DemoData["contacts"] {
   return out;
 }
 
+/** Typical price per 1000 views, UAH, by platform; audience size moves it (mid-size authors are the best value). */
+const CPM_BASE: Record<Platform, number> = { telegram: 650, youtube: 900, instagram: 750, tiktok: 420 };
+const CPM_SIZE: Record<string, number> = { nano: 1.1, micro: 0.75, mid: 0.95, macro: 1.2, mega: 1.45 };
+
+/**
+ * Fees, payments and results for everyone the brand agreed with. A separate random stream,
+ * so the money side never changes the people, letters or outcomes generated above.
+ */
+function demoDeals(d: DemoData, seed: number): DemoData["deals"] {
+  const rng = new Rng(seed + 104_729);
+  const out: DemoData["deals"] = [];
+  const stats = new Map(d.stats.map((s) => [s.bloggerId, s]));
+  for (const b of d.bloggers) {
+    if (b.status !== "agreed" && b.status !== "published") continue;
+    const st = stats.get(b.id!);
+    const subs = st?.subscribers ?? 10_000;
+    const avg = st?.avgViews ?? Math.round(subs * 0.2);
+    const size = sizeBucket(subs);
+    const cpm = CPM_BASE[b.platform] * CPM_SIZE[size] * (0.85 + rng.next() * 0.35);
+    const fee = Math.max(1_500, Math.round((avg / 1000) * cpm / 500) * 500);
+    const published = b.status === "published";
+    const at = d.history.filter((h) => h.bloggerId === b.id && h.toStatus === "published").at(-1)?.at as Date | undefined;
+    out.push({
+      id: rng.uuid(),
+      workspaceId: b.workspaceId,
+      bloggerId: b.id!,
+      fee,
+      payment: published ? (rng.chance(0.8) ? "paid" : "prepaid") : rng.chance(0.4) ? "prepaid" : "unpaid",
+      integrationUrl: published ? `https://example.com/demo-integration/${b.handle}` : null,
+      views: published ? Math.round(avg * (size === "micro" ? 1.15 : 1) * (0.7 + rng.next() * 0.8)) : null,
+      publishedOn: published && at ? at.toISOString().slice(0, 10) : null,
+      createdAt: b.updatedAt as Date,
+      updatedAt: b.updatedAt as Date,
+    });
+  }
+  return out;
+}
+
 export const DEMO_ANCHOR = new Date("2026-12-12T10:00:00Z");
 const WEEK_MS = 7 * 86_400_000;
 
@@ -431,6 +473,7 @@ export function shiftDemo(d: DemoData, ms: number): DemoData {
     events: d.events.map((x) => ({ ...x, at: t(x.at) })),
     followups: d.followups.map((x) => ({ ...x, createdAt: t(x.createdAt), dueDate: day(x.dueDate) })),
     contacts: d.contacts.map((x) => ({ ...x, at: t(x.at) })),
+    deals: d.deals.map((x) => ({ ...x, createdAt: t(x.createdAt), updatedAt: t(x.updatedAt), publishedOn: x.publishedOn ? day(x.publishedOn) : x.publishedOn })),
   };
 }
 

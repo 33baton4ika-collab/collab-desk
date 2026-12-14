@@ -4,6 +4,7 @@ import {
   bloggerStats,
   contactLog,
   bloggers,
+  deals,
   emailEvents,
   followupTasks,
   messageChecks,
@@ -45,6 +46,7 @@ export function rekey(data: DemoData): DemoData {
     events: data.events.map((e) => ({ ...e, messageId: id(e.messageId), providerEventId: provider(e.providerEventId)! })),
     followups: data.followups.map((f) => ({ ...f, bloggerId: id(f.bloggerId)! })),
     contacts: data.contacts.map((c) => ({ ...c, id: id(c.id)!, bloggerId: id(c.bloggerId)! })),
+    deals: data.deals.map((x) => ({ ...x, id: id(x.id)!, bloggerId: id(x.bloggerId)! })),
   };
 }
 
@@ -61,5 +63,6 @@ export async function insertDemo(db: DB, generated: DemoData) {
     await insertChunked(data.events, (c) => tx.insert(emailEvents).values(c));
     await insertChunked(data.followups, (c) => tx.insert(followupTasks).values(c));
     await insertChunked(data.contacts, (c) => tx.insert(contactLog).values(c));
+    await insertChunked(data.deals, (c) => tx.insert(deals).values(c));
   });
 }

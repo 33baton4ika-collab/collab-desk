@@ -1,5 +1,5 @@
 import { ReopenWelcome } from "@/components/welcome-tour";
-import { BarChart3, BookOpen, Check, FileText, LayoutGrid, MailCheck, MessageSquareText, Upload, Users } from "lucide-react";
+import { BarChart3, BookOpen, Check, FileText, LayoutGrid, MailCheck, MessageSquareText, Upload, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
 import { FUNNEL_STAGES, EXIT_STATUSES } from "@/lib/funnel/statuses";
@@ -28,6 +28,7 @@ const TOUR = [
   { icon: MailCheck, href: "/queue", title: "Листи на перевірку", text: "Тут листи, які ШІ написав пачкою. Якщо перевірка знайшла помилку, програма сама її виправляє і показує «було → стало»: вам лишається «Схвалити виправлений лист». Вкладки вгорі перемикають категорії. Потім «Надіслати схвалені»: у демо це імітація, нікому нічого не йде." },
   { icon: Users, href: "/bloggers?status=replied", title: "Ведіть розмову", text: "Відкрийте блогера, який відповів. У «Журналі спілкування» видно, що вже обговорили; додайте свій запис і наступний крок. Кнопки «Домовились», «Інтеграція вийшла» рухають воронку, «Повернути» скасовує помилкове натискання." },
   { icon: BarChart3, href: "/analytics", title: "Хто відповідає", text: "Кому писати першим: частка відповідей за розміром аудиторії, нішею, платформою, шаблоном листа, днем і годиною. Показано лише ті закономірності, які витримують статистичну перевірку, з розміром вибірки." },
+  { icon: Wallet, href: "/money", title: "Інтеграції й гроші", text: "Після «Домовились» у картці блогера є блок «Угода й результат»: гонорар, оплата, посилання й перегляди. Сторінка «Гроші» зводить усе разом: бюджет, що оплачено, і ціну 1000 переглядів за нішею, розміром аудиторії та платформою, щоб було видно, куди вигідніше вкладати." },
   { icon: FileText, href: "/report", title: "Звіт для керівника", text: "Одна кнопка: числа за тиждень і три висновки. Текст складено з порахованих фактів, ШІ тут нічого не вигадує." },
   { icon: Upload, href: "/import", title: "Додайте своїх блогерів", text: "«Імпортувати приклад» покаже, як програма знаходить дублі й погані рядки. Свою базу можна завантажити CSV або посиланням на Google Таблицю. На сторінці «Блогери» є «Шаблон таблиці» й «Експорт CSV»." },
 ] as const;
@@ -74,7 +75,7 @@ export default function GuidePage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Пройдіть за 7 кроків</h2>
+        <h2 className="text-xl font-semibold">Пройдіть за 8 кроків</h2>
         <ol className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {TOUR.map((t, i) => (
             <li key={t.title} className="card-shadow rounded-[22px] bg-surface p-4">

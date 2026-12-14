@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, BookOpen, FileText, LayoutGrid, MailCheck, Settings, Upload, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, FileText, LayoutGrid, MailCheck, Settings, Upload, Users, type LucideIcon, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
@@ -12,6 +12,7 @@ const ITEMS: { href: string; label: string; icon: LucideIcon; badge?: keyof NavC
   { href: "/bloggers", label: "Блогери", icon: Users, badge: "bloggers" },
   { href: "/queue", label: "Листи на перевірку", icon: MailCheck, badge: "queue" },
   { href: "/analytics", label: "Хто відповідає", icon: BarChart3 },
+  { href: "/money", label: "Інтеграції й гроші", icon: Wallet },
   { href: "/report", label: "Звіт", icon: FileText },
   { href: "/import", label: "Імпорт", icon: Upload },
   { href: "/settings", label: "Налаштування", icon: Settings },

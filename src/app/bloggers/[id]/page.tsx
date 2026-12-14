@@ -7,7 +7,7 @@ import { CHECK_INFO } from "@/lib/messages/check-info";
 import { stageScript } from "@/lib/messages/stage-scripts";
 import { canChangeManually } from "@/lib/funnel/statuses";
 import { requireWorkspace } from "@/lib/current-workspace";
-import { fmtCompact, fmtDate } from "@/lib/format";
+import { fmtCompact, fmtDate, fmtInt } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/funnel/statuses";
 import { getBlogger } from "@/lib/queries/bloggers";
 import { ChannelBar } from "@/components/channel-bar";
@@ -17,6 +17,8 @@ import { GenerateButton } from "./generate-button";
 import { StatsControls } from "./stats-controls";
 import { StatusActions } from "./status-actions";
 import { StageTrack } from "@/components/stage-track";
+import { DealForm } from "./deal-form";
+import { PAYMENT_LABEL, cpm, workspaceCpm } from "@/lib/deals/deals";
 
 // generating a draft makes two AI calls
 export const maxDuration = 60;
@@ -47,7 +49,7 @@ export default function BloggerPage({ params }: PageProps<"/bloggers/[id]">) {
 async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params"] }) {
   const { id } = await params;
   const { db, ws } = await requireWorkspace();
-  const data = await getBlogger(db, ws.id, id);
+  const [data, avgCpm] = await Promise.all([getBlogger(db, ws.id, id), workspaceCpm(db, ws.id)]);
   if (!data) notFound();
   const { blogger: b, latestOk } = data;
   // template letters (AI + checks) up to "sent"; after that a ready stage script
@@ -149,6 +151,13 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
             </Card>
         </div>
 
+        {(data.deal || ["replied", "agreed", "published"].includes(b.status)) && (
+          <Card title="Угода й результат" subtitle="Скільки коштує інтеграція, чи оплачена, і що вона дала">
+            <DealSummary deal={data.deal} avgCpm={avgCpm} />
+            <DealForm bloggerId={b.id} deal={data.deal} />
+          </Card>
+        )}
+
         <Card title="Журнал спілкування" subtitle="Як у CRM: після кожного контакту коротко запишіть, що вирішили, і наступний крок">
           <ContactForm bloggerId={b.id} defaultChannel={b.email ? "email" : b.platform} />
           <ol className="mt-4 space-y-2">
@@ -189,6 +198,36 @@ async function Blogger({ params }: { params: PageProps<"/bloggers/[id]">["params
             </ul>
           )}
         </Card>
+      </div>
+    </div>
+  );
+}
+
+/** Fee, payment and the result in numbers; cost per 1000 views is compared with the workspace average. */
+function DealSummary({ deal, avgCpm }: { deal: { fee: number | null; payment: keyof typeof PAYMENT_LABEL; views: number | null; integrationUrl: string | null } | null; avgCpm: number | null }) {
+  if (!deal) return <p className="mb-3 text-sm text-ink-2">Угоди ще немає. Коли домовитеся, впишіть гонорар; після виходу інтеграції додайте перегляди й посилання.</p>;
+  const price = cpm(deal.fee, deal.views);
+  const diff = price && avgCpm ? Math.round(((price - avgCpm) / avgCpm) * 100) : null;
+  const tone = deal.payment === "paid" ? "bg-mint text-mint-ink" : deal.payment === "prepaid" ? "bg-cream text-cream-ink" : "bg-rose text-rose-ink";
+  return (
+    <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="rounded-[16px] bg-surface-2 p-3">
+        <div className="text-xs text-ink-2">Гонорар</div>
+        <div className="mt-1 text-lg font-semibold tabular-nums">{deal.fee ? `${fmtInt(deal.fee)} ₴` : "—"}</div>
+      </div>
+      <div className="rounded-[16px] bg-surface-2 p-3">
+        <div className="text-xs text-ink-2">Оплата</div>
+        <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}>{PAYMENT_LABEL[deal.payment]}</span>
+      </div>
+      <div className="rounded-[16px] bg-surface-2 p-3">
+        <div className="text-xs text-ink-2">Перегляди</div>
+        <div className="mt-1 text-lg font-semibold tabular-nums">{deal.views ? fmtCompact(deal.views) : "—"}</div>
+        {deal.integrationUrl && <a href={deal.integrationUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">інтеграція ↗</a>}
+      </div>
+      <div className="rounded-[16px] bg-sky p-3 text-sky-ink">
+        <div className="text-xs">Ціна 1000 переглядів</div>
+        <div className="mt-1 text-lg font-semibold tabular-nums">{price ? `${fmtInt(price)} ₴` : "—"}</div>
+        {diff !== null && <div className="text-xs">{diff <= -5 ? `на ${-diff}% дешевше за середню` : diff >= 5 ? `на ${diff}% дорожче за середню` : "як у середньому"}</div>}
       </div>
     </div>
   );

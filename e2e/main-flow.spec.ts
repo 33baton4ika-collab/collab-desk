@@ -82,6 +82,18 @@ test("flagged letter: the fix is shown as before/after and approved in one click
   await expect(page.getByRole("heading", { name: `Знайдено помилки (${before - 1})` })).toBeVisible();
 });
 
+test("money: budget, payments and cost per 1000 views, and a deal can be edited on the blogger page", async ({ page }) => {
+  await page.goto("/money");
+  await expect(page.getByRole("heading", { name: "Інтеграції й гроші" })).toBeVisible();
+  await expect(page.getByText("Бюджет на інтеграції")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "За розміром аудиторії" })).toBeVisible();
+  await page.locator(`main a[href^="/bloggers/"]`).first().click();
+  await expect(page.getByRole("heading", { name: "Угода й результат" })).toBeVisible();
+  await page.getByLabel("Гонорар, грн").fill("9 000");
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await expect(page.getByText("Збережено.")).toBeVisible();
+});
+
 test("analytics shows sample sizes and only confirmed patterns", async ({ page }) => {
   await page.goto("/analytics");
   await expect(page.getByText("Що підтверджують дані")).toBeVisible();
